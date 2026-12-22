@@ -1,10 +1,19 @@
 # Claude Project Starter Kit
 
-**Version 1.2.0**: adds the one-call test runner (`tools/agent/runner.py`), the per-PR usage report,
-phased builds with fresh agents, a Sonnet-tier orchestrator with a premium reviewer for high-risk PRs,
-and a digest split into topic parts. Version 1.1.0 added the usage budget, per-PR model tiers,
-`/orchestrate-pr`, the learnings digest and the usage guard hook. See *Usage budget and model tiers*
-below.
+**Version 1.3.0**: adds four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
+- **github-tracking** — issues on a GitHub Project board as the single place for task state; agents
+  file one issue per PR, move it Todo → In progress → In review, and file follow-ups as issues
+  (`tools/github/board.py`, `/board`, issue forms);
+- **versioning** — release-please per project (one or several in a repo), Conventional Commits, one
+  merge method and never merge commits, and how to retarget stacked PRs;
+- **graphify** — a code knowledge graph agents query before reading files, which the user installs;
+  a session-start check asks them to when it's missing;
+- **design-ui** — for any UI: the design system and a tested theme first, then every screen drawn on a
+  Claude design canvas and approved before it's planned or built (`/design`, `docs/design/`).
+
+Version 1.2.0 added the one-call test runner, the per-PR usage report, phased builds, a Sonnet-tier
+orchestrator and the digest split; 1.1.0 the usage budget, per-PR model tiers, `/orchestrate-pr`, the
+learnings digest and the usage guard. See *Usage budget and model tiers* below.
 
 A portable, opinionated setup that gives **any repo** a rigorous engineering workflow that
 Claude Code (and humans) follow automatically — a **development constitution** plus three
@@ -51,6 +60,8 @@ wires up the guardrails.
     assertions; one call does a mutation and always restores the file; a passing full suite stamps the
     tree so the pre-push hook doesn't run it again;
   - `usage_report.py`: per-PR token use from the local Claude Code transcripts.
+- **Optional modules** (SETUP.md Step 1.6), each marked `MODULE <name>: BEGIN/END` so a declined one
+  comes out cleanly: `github-tracking`, `versioning`, `graphify`, `design-ui` (above).
 - **`/orchestrate-pr`**: runs one PR end to end. It builds in phases with fresh developers at the PR's
   tier, reviews the result (a fresh premium reviewer for T3), verifies, hands the commits, push and PR
   to a fresh ship agent, reports the PR's usage, and ends the session.
@@ -122,8 +133,18 @@ tools/
   agent/check-commits.sh           # the full suite on each commit of a PR
   agent/usage_report.py            # per-PR token use from the local transcripts
   agent/test_*.py                  # their tests
+  agent/graphify_check.py          # (graphify) SessionStart check: ask the user to install graphify
+  github/board.py, board.json      # (github-tracking) list/move issues on the project board + its tests
+.claude/commands/board.md          # (github-tracking) /board → what is in progress, in review, next
+.claude/commands/design.md         # (design-ui) /design → draw missing screens on the canvas first
+docs/design/README.md              # (design-ui) index of the design canvas; system/ holds the design system's copy
 .github/
   pull_request_template.md         # PR checklist mirroring the constitution
+  ISSUE_TEMPLATE/                  # (github-tracking) task, bug and decision forms
+  workflows/release-please.yml     # (versioning) one release PR per project
+release-please-config.json         # (versioning) the projects and their release types
+.release-please-manifest.json      # (versioning) each project's current version
+.graphifyignore                    # (graphify) generated code kept out of the graph
 .pre-commit-config.yaml            # local gates: secret scan + lint/format (commit), tests + guard tests (push)
 ```
 

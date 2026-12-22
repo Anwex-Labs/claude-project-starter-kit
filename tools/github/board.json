@@ -1,0 +1,8 @@
+{
+  "owner": "{{GITHUB_OWNER}}",
+  "repo": "{{GITHUB_OWNER}}/{{GITHUB_REPO}}",
+  "project_number": null,
+  "project_title": "{{PROJECT_BOARD_TITLE}}",
+  "status_field": "Status",
+  "statuses": ["Todo", "In progress", "In review", "Done"]
+}

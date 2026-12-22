@@ -1,5 +1,6 @@
 # Local quality gates (CLAUDE.md §9). Install once, per clone:
 #   pre-commit install && pre-commit install --hook-type pre-push
+#   (with the versioning module also: pre-commit install --hook-type commit-msg)
 #
 # SETUP: pin `rev`s to current versions, replace the {{...}} lint hook with the project's real
 # lint/format command, and set `full_check` in tools/agent/runner.json (the push hook runs it). Keep the secret scan and private-key hooks —
@@ -17,10 +18,28 @@ repos:
     rev: v5.0.0    # SETUP: pin to the current release
     hooks:
       - id: end-of-file-fixer
+        # MODULE graphify: BEGIN
+        exclude: ^(graphify-out/|\.claude/skills/graphify/)
+        # MODULE graphify: END
       - id: trailing-whitespace
+        # MODULE graphify: BEGIN
+        exclude: ^(graphify-out/|\.claude/skills/graphify/)
+        # MODULE graphify: END
       - id: check-merge-conflict
       - id: detect-private-key
       - id: check-added-large-files
+        # MODULE graphify: BEGIN
+        exclude: ^(graphify-out/|\.claude/skills/graphify/)
+        # MODULE graphify: END
+
+  # MODULE versioning: BEGIN
+  # --- Conventional Commits, which release-please reads (CLAUDE.md §6.2) ---
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0    # SETUP: pin to the current release
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+  # MODULE versioning: END
 
   # --- Project gates (replace the entries below with real commands) ---
   - repo: local
@@ -43,6 +62,17 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
+
+      # MODULE github-tracking: BEGIN
+      # The board helper's tests (tools/github; Python standard library only).
+      - id: tests-github-board
+        name: tools/github board unit tests
+        entry: python3 -I -m unittest discover -s tools/github
+        language: system
+        files: ^tools/github/
+        pass_filenames: false
+        stages: [pre-push]
+      # MODULE github-tracking: END
 
       # The agent tools' own tests (tools/agent; Python standard library only).
       - id: tests-agent-guard

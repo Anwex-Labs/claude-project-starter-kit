@@ -8,6 +8,10 @@ are non-negotiable unless the user explicitly overrides them for a task.
      any that don't exist yet. -->
 Product spec lives in `docs/product/{{PROJECT_NAME}}.md`.
 Phase-by-phase build plan lives in `docs/roadmap/`.
+<!-- MODULE design-ui: BEGIN -->
+Screens are designed first on the **design canvas** ({{DESIGN_CANVAS_URL}}) with the **design
+system** ({{DESIGN_SYSTEM_URL}}); `docs/design/README.md` is the repo's index of them (§6.3).
+<!-- MODULE design-ui: END -->
 
 ---
 
@@ -196,6 +200,8 @@ docs/
   architecture/            # system design notes, boundaries, code-structure.md
   features/                # one PRODUCT doc per feature: what/why, behaviour, API, config
   plans/                   # architect output — one dated plan per task (_TEMPLATE.md)
+  design/README.md         # (design-ui) index of the design canvas: screens, states, approval
+  design/system/           # (design-ui) copy of the design system: tokens.json + rules (never hand-edited)
   learnings/               # running ledger of decisions & gotchas for future sessions
 {{REPO_LAYOUT}}
   <module>/README.md       # MODULE readme, co-located with the code it documents
@@ -203,11 +209,23 @@ docs/
 
 ## 6. Workflow for any new development
 
+<!-- MODULE github-tracking: BEGIN -->
+Before step 1: **Track** — every unit of work has a GitHub issue on the project board (§6.1) before
+it starts. Work that arrives without one gets one.
+<!-- MODULE github-tracking: END -->
+
+<!-- MODULE design-ui: BEGIN -->
+Before step 1, for UI work: **Design** — the design system and the app's theme come first, and every
+token or component the work needs must be in the design system. Every screen, state and UI detail the
+work needs must exist on the design canvas, built from the design system, and be **approved by the
+owner**. Missing ones are drawn there first, with Claude, through `/design` (§6.3).
+<!-- MODULE design-ui: END -->
+
 1. **Plan** — invoke the architect (`/architect` or the `architect` sub-agent). It produces a
    documented plan in `docs/plans/` following `docs/plans/_TEMPLATE.md`, including a
    TDD-ordered step list, the documentation updates required, and an **incremental PR
    breakdown** — how the work splits into a sequence of small, independently reviewable PRs
-   (per *Commit & PR sizing* below). The architect designs the work to ship in small
+   (per *Commit & PR sizing* below)<!-- MODULE github-tracking: BEGIN -->, with **one issue per PR row**<!-- MODULE github-tracking: END -->. The architect designs the work to ship in small
    increments **from the outset**; sizing is a planning-time concern, not bolted on after.
 2. **Implement** — follow the plan, TDD each step (Red → Green → Refactor). Use `/dev`.
 3. **Document** — update every documentation surface as you go.
@@ -220,6 +238,125 @@ docs/
    a human ({{REVIEW_HUMANS}}) reviews, approves, and merges. Agents are blocked from
    `gh pr merge` via `.claude/settings.json`; branch protection should require the approval
    server-side too.
+<!-- MODULE github-tracking: BEGIN -->
+   The PR body says `Closes #<issue>`, and the issue moves to **In review**.
+<!-- MODULE github-tracking: END -->
+
+<!-- MODULE github-tracking: BEGIN -->
+### 6.1 Tracking work in GitHub (issues + the project board)
+
+GitHub is the single place for task state — not plan files, not TODO comments, not memory.
+Repo `{{GITHUB_OWNER}}/{{GITHUB_REPO}}`; board **"{{PROJECT_BOARD_TITLE}}"** (a GitHub Project);
+settings in `tools/github/board.json`. Use the helper — it resolves the board's IDs for you:
+
+```bash
+python3 -I tools/github/board.py list [--status "In progress"] [--label area:<area>] [--milestone "<milestone>"]
+python3 -I tools/github/board.py move <issue> "<Todo|In progress|In review|Done>"   # adds to board if missing
+python3 -I tools/github/board.py add <issue>                                         # add as Todo
+```
+
+- **Issue = one PR-sized unit of work.** Title in plain words; body has *Context*, *Acceptance
+  criteria* (checkboxes, citing the spec's requirement IDs), *Plan* link, and *Out of scope*. A
+  larger feature gets a parent issue whose body lists its slice issues as a task list.
+- **Labels — always set all three kinds:** area ({{AREA_LABELS}}); type (`type:feature` |
+  `type:bug` | `type:chore` | `type:decision`); priority (`priority:P0` | `priority:P1` |
+  `priority:P2`). Add `blocked` with a comment saying on what.
+- **Milestone** = the release or phase it ships in ({{MILESTONE_EXAMPLES}}).
+- **Create** with `gh issue create --repo {{GITHUB_OWNER}}/{{GITHUB_REPO}} --title … --body-file …
+  --label … --milestone … --project "{{PROJECT_BOARD_TITLE}}"` (lands as Todo).
+- **Status moves** (the agent doing the work makes them): **Todo** → **In progress** (work starts;
+  also `gh issue edit <n> --add-assignee @me`) → **In review** (PR opened with `Closes #<n>`) →
+  **Done** (the board's built-in workflows do this when the PR merges or the issue closes; check
+  they did — GitHub doesn't always close a linked issue, so close it by hand with a comment if not).
+  `board.py move` stays the way to set a status, and is safe to repeat.
+- **Progress notes** go on the issue as a short comment when a status changes or a plan
+  deviates — what changed and why, never personal data or secrets.
+- **Follow-ups, never TODOs.** A bug, gap or deferred review finding becomes a new issue
+  (`Found in #<pr>`), not a code comment.
+- **Decisions** the user must make become `type:decision` issues; the answer is recorded on the
+  issue and in the spec, then the issue is closed.
+- Agents may create, label, comment on, assign and move issues. They **never** delete issues,
+  labels, milestones or the board, never close an issue that isn't done, and never edit a human's
+  comment.
+<!-- MODULE github-tracking: END -->
+
+<!-- MODULE versioning: BEGIN -->
+### 6.2 Versioning and merging
+
+{{VERSIONED_PROJECTS}} {{VERSIONING_VERB}} with **release-please** (`release-please-config.json`,
+`.release-please-manifest.json`, `.github/workflows/release-please.yml`). It reads commits **by
+path**: a commit touching one project's directory counts only toward that project's next version.
+On `main` it keeps one release PR per project open, which bumps the version, writes that project's
+`CHANGELOG.md`, and on merge tags `<component>-vX.Y.Z`. First releases start at 0.1.0
+(`initial-version`; some release types otherwise start at 1.0.0).
+
+- **Commit messages follow Conventional Commits** (enforced by the commit-msg hook):
+  `feat(<project>): …`, `fix(<project>): …`, `chore: …`, `docs: …`; `!` or a `BREAKING CHANGE:`
+  footer for a breaking change.
+- **A commit touches one project.** A change needing two (an API change and its client) is two
+  commits, normally two PRs, the provider first and compatible with clients in the field.
+- **Never hand-edit versions or CHANGELOGs**; release-please owns them. Merging a release PR is a
+  human decision, like any merge.
+- **Merge method: {{MERGE_METHOD}} only** (set in the repo's settings). **Never a merge commit**:
+  release-please reads a merge commit as its PR's title, so every change in it lands in the
+  CHANGELOG twice. With rebase-merge every commit lands on `main` as written, so each must stand
+  alone: Conventional, one project, green. With squash-merge the PR title is the commit, so it is
+  Conventional.
+- **Stacked PRs.** A PR whose base is another PR's branch says so in its body. GitHub retargets it
+  to `main` only when its base branch is deleted; otherwise it merges into the stale base branch,
+  never reaches `main`, and `Closes #<n>` never fires. After a base PR merges, retarget its stacked
+  PRs on purpose (`gh pr edit <n> --base main`); never merge a PR whose base branch already merged.
+- **Deleting a merged branch:** only when no open PR targets it (deleting a base branch retargets
+  its stacked PRs). If `git push --delete` trips the pre-push hook (pre-commit crashes on branch
+  deletion in SHA-256 repos), use `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`.
+<!-- MODULE versioning: END -->
+
+<!-- MODULE design-ui: BEGIN -->
+### 6.3 Design system, theme and design before building any UI
+
+No UI is designed or built without the design system, and no screen is planned or built from
+imagination.
+
+**The design system is the only source of the look.** The **design system** ({{DESIGN_SYSTEM_URL}})
+defines every colour (per theme), type style, spacing step, radius and size as tokens, plus the
+components, the voice, icons and motion.
+- Something the UI needs that it lacks (a token, a component, a state of a component) is **added to
+  the design system first**, with Claude in the main session, and approved by the owner. It is never a
+  one-off value in a design or in code.
+- The repo keeps a copy in `docs/design/system/` (`tokens.json` and its rules, with the version copied),
+  because subagents can't open artifacts. The copy is never edited by hand: `/design` refreshes it after
+  an approved change to the design system.
+
+**The app implements it once, as its theme.**
+- `{{THEME_PATH}}` maps the tokens into the app's theme, for every theme the design system defines
+  (light and dark), with its fonts bundled. A test checks the theme against
+  `docs/design/system/tokens.json`, so the two can't drift.
+- `{{UI_COMPONENTS_PATH}}` implements the design system's components as the app's widgets/components.
+- Screens use **only** theme tokens and those components. No colour, font, font size, weight, spacing,
+  radius or duration is written as a literal in `{{FEATURE_UI_PATH}}`; one that is missing goes into the
+  design system and the theme first.
+- The theme and the components are the **first UI work**: no screen is built before them.
+
+**Every screen is drawn first.** Before any work that adds or changes a screen, everything it shows
+must be drawn on the **design canvas** ({{DESIGN_CANVAS_URL}}), with the design system installed in
+it, and approved by the owner.
+- **What must be drawn:** every screen the work touches, at {{SCREEN_SIZES}}, in every theme, and each
+  state it can be in: empty, loading, error, offline, and permission asked or refused where they apply.
+  Also every sheet, dialog, picker or notification it opens, the wording on it, and what changes with
+  large text. A detail the code needs but the canvas doesn't show (a label, an error message, a
+  disabled button) counts as missing.
+- **Who draws it:** Claude, in the **main session**, through `/design <feature or issue>`. Subagents
+  can't open artifacts. Existing artboards are kept and extended, never redrawn unasked.
+- **Tracked:** design work is a `type:design` issue in the feature's milestone, and the feature's
+  issues depend on it. It is closed when the **owner approves** the drawings.
+- **Recorded in the repo:** `docs/design/README.md` lists every artboard (link, states, approval), and
+  the feature's `docs/features/<feature>.md` gets a *Design* section with the artboard links and what a
+  developer needs without opening the canvas: copy, states, tokens, spacing and interactions.
+  Subagents build and review from that section.
+- **Gate:** the architect does not plan UI steps until the design is approved; it stops and says
+  `/design` is needed. A design change found while building goes back through `/design`, never
+  improvised in code.
+<!-- MODULE design-ui: END -->
 
 ### Commit & PR sizing (hard rule)
 
@@ -256,6 +393,17 @@ revertable. This binds both the developer (commits) and whoever opens the PR.
 A unit of work is done only when **all** of these hold:
 
 - [ ] A plan exists in `docs/plans/` (for anything beyond a trivial fix).
+<!-- MODULE github-tracking: BEGIN -->
+- [ ] The work has a GitHub issue with area/type/priority labels and a milestone; its board
+      status is current, and the PR says `Closes #<issue>`.
+<!-- MODULE github-tracking: END -->
+<!-- MODULE design-ui: BEGIN -->
+- [ ] UI work: every screen and state it builds is drawn on the design canvas and approved (§6.3),
+      recorded in the feature doc's *Design* section, and the build matches it.
+- [ ] UI work: built only from the theme and the shared UI components; no literal colour, font, size,
+      spacing, radius or duration in feature code; any new token or component went into the design
+      system first.
+<!-- MODULE design-ui: END -->
 - [ ] Tests were written first and now pass; acceptance criteria are covered.
 - [ ] The full test suite is green; linters/type-checks pass.
 - [ ] Public code has docstrings; non-obvious logic has comments.
@@ -272,6 +420,9 @@ A unit of work is done only when **all** of these hold:
       reviewable (§6 → *Commit & PR sizing*) — oversized work was split, not shipped whole.
 - [ ] The `code-reviewer` report was produced and its blockers/required actions resolved.
 - [ ] The PR follows `.github/pull_request_template.md` with every checklist item complete.
+<!-- MODULE versioning: BEGIN -->
+- [ ] Commits are Conventional and each touches one project; no hand-edited version or CHANGELOG.
+<!-- MODULE versioning: END -->
 
 ## 8. Model policy and usage budget
 
@@ -323,11 +474,54 @@ The **architect** always runs at its pinned premium setting.
 - **Scale mutation evidence to risk** (`senior-full-stack-dev.md`).
 - **Tests only through `tools/agent/runner.py`, and never wait by polling.** One call runs a test command detached, waits, and prints a short summary; `runner.py mutate` does a mutation in one call; `runner.py check` runs the full suite and stamps the tree so the pre-push hook doesn't repeat it. The guard refuses the slow commands in `guard.json` when run directly, and `sleep` waits.
 - **One session per PR.** Open the PR, report, and end the session, so no context is carried between PRs. `/orchestrate-pr` runs this loop.
+<!-- MODULE github-tracking: BEGIN -->
+- **Query the board, don't read it whole.** `board.py list` with filters, `gh issue view <n>` for one issue.
+<!-- MODULE github-tracking: END -->
 - **Delegate bulk reading.** When one-off bulk reading is needed (a long log or file), hand it to a Sonnet-tier agent and keep the orchestrating session's context small.
 - **Measure, don't guess.** `python3 -I tools/agent/usage_report.py` prints per-PR token use from the local Claude Code transcripts (`--pr <id>` for one row). Each PR session ends with its row; check the table before changing this policy.
 
 Rationale in one line: **the premium model plans and reviews the risky work → Sonnet orchestrates and
 builds → every agent reads only what it needs and waits without polling.**
+
+<!-- MODULE graphify: BEGIN -->
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file
+relationships. It is **one graph at the repo root**, built **code-only** (local tree-sitter AST, no
+model tokens, nothing leaves the machine) unless the owner chose to include the docs.
+`.graphifyignore` keeps generated code out. graphify is pinned at `graphifyy=={{GRAPHIFY_VERSION}}`
+(`uv tool install`); re-vet its PreToolUse hook (`graphify hook-guard`, hint-only) on any upgrade. Its
+git hooks rebuild the code graph on commit, checkout, merge and rebase.
+
+**Installing graphify is the user's job, never an agent's.** A SessionStart hook
+(`tools/agent/graphify_check.py`) checks that graphify is installed at the pinned version with its git
+hooks. If anything is missing it tells the session, and you must **ask the user** in your first reply
+to run the exact command it names. Do not install, upgrade or hook it yourself. Until it's fixed, grep
+and read files as usual; the graph hint hooks stay silent.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search
+  or source-file read for a codebase question, and put this rule in every subagent prompt that explores
+  code. Read raw files only for lines the graph or an earlier read already located. Use
+  `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused
+  concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do
+  not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost). The
+  post-commit hook does this after every commit, so the refreshed graph is always one commit behind: a
+  PR that changes code ends with its own commit `chore: refresh the code graph` (only
+  `graphify-out/graph.json` and `GRAPH_REPORT.md`).
+- A run of docs-only commits can set `GRAPHIFY_SKIP_HOOK=1`: a background rebuild racing pre-commit's
+  stash can fail a commit and let the next one sweep up its staged files.
+- Clusters stay unnamed (`Community N`) unless the owner asks: naming them calls a model, so never run
+  `graphify label` or `cluster-only` without `--no-label`. Docs go into the graph (`/graphify . --update`,
+  model tokens) only when the owner asks.
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull
+  request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+- If a pull or checkout is blocked by untracked `graphify-out/` files (the post-checkout hook rebuilt
+  on a branch without them), delete those generated files and pull again; check `git log -1` before
+  branching.
+<!-- MODULE graphify: END -->
 
 ## 9. Conventions
 

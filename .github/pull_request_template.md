@@ -6,6 +6,10 @@ diff is doing more than one thing, split it before requesting review.
 
 ## Task
 
+<!-- MODULE github-tracking: BEGIN -->
+Closes #<!-- issue number (CLAUDE.md §6.1) -->
+<!-- MODULE github-tracking: END -->
+
 - **What this PR does:** <!-- one line -->
 - **Plan:** <!-- link to docs/plans/YYYY-MM-DD-<slug>.md -->
 - **Acceptance criteria addressed:** <!-- e.g. AC1.3 -->
@@ -38,6 +42,16 @@ diff is doing more than one thing, split it before requesting review.
 - [ ] Every acceptance criterion above is covered by a passing test.
 - [ ] Full suite green with ≥ the coverage floor; linters/type-checks pass.
 
+<!-- MODULE design-ui: BEGIN -->
+### Design (UI changes only; otherwise write n/a)
+- [ ] Every screen and state built is drawn on the design canvas and **Approved** in
+      `docs/design/README.md` (CLAUDE.md §6.3). Artboards: <!-- links -->
+- [ ] The build matches the feature doc's *Design* section, in every theme; nothing was invented in
+      code.
+- [ ] Built only from the theme and the shared components: no literal colours, fonts, sizes,
+      spacing, radii or durations; any new token or component went into the design system first.
+<!-- MODULE design-ui: END -->
+
 ### Documentation
 - [ ] Inline: docstrings on public modules/classes/functions; comments on non-obvious logic.
 - [ ] Module README(s) created/updated for every touched module (all sections).
@@ -66,4 +80,11 @@ diff is doing more than one thing, split it before requesting review.
 - [ ] This PR is **small, single-purpose, and incrementally reviewable** (§6) — oversized or
       mixed-purpose work was split, not shipped whole. Commits are small and atomic.
 - [ ] The `code-reviewer` report was produced and its blockers/required actions addressed.
+<!-- MODULE versioning: BEGIN -->
+- [ ] Conventional commits (or a Conventional title for a squash), each touching one project; no
+      hand-edited version or CHANGELOG (CLAUDE.md §6.2). Stacked on another PR? Say so above.
+<!-- MODULE versioning: END -->
+<!-- MODULE github-tracking: BEGIN -->
+- [ ] The issue is **In review** on the board; deferred findings are new issues, not TODOs.
+<!-- MODULE github-tracking: END -->
 - [ ] A human reviewer will approve and merge (agents never merge).

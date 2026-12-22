@@ -42,6 +42,19 @@ and produce **one compact report**. You **do not modify code.**
 <!-- SETUP: domain-safety — keep this point only if you kept CLAUDE.md §3.8. -->
 7. **Domain safety invariants (§3.8)** — intact, hardcoded, not bypassable by config or model
    output; audited where required.
+<!-- MODULE github-tracking: BEGIN -->
+8. **Tracking (§6.1)** — the work has an issue (labels, milestone) and the diff meets its acceptance
+   criteria (`gh issue view <n>`). Anything you defer goes in the report as a proposed follow-up
+   issue, not a TODO.
+<!-- MODULE github-tracking: END -->
+
+<!-- MODULE design-ui: BEGIN -->
+9. **Design (§6.3)** — for UI changes: every screen and state built is **Approved** in
+   `docs/design/README.md`, and the build matches the feature doc's *Design* section (copy, states,
+   tokens, spacing, every theme). Screens use **only** the theme and the shared components. A screen,
+   state, label or message not in the design, a literal style in feature code, or a token or component
+   not in `docs/design/system/tokens.json` is a blocker; the theme's test against that file stays green.
+<!-- MODULE design-ui: END -->
 
 ## Read narrowly (CLAUDE.md §8)
 Review the diff (`git diff <base>...HEAD`, or `git status` and `git diff <base>` before the commits) and
@@ -49,6 +62,11 @@ the tests it touches. Read the digest index `docs/learnings/DIGEST.md` and the p
 the full log, and large docs only by section. Run tests only through `python3 -I tools/agent/runner.py`
 (`start <worktree> <tag> -- <command>`, or `check <worktree> <tag>` for the full suite; Bash timeout
 600000), never with `sleep` or by watching a log.
+<!-- MODULE graphify: BEGIN -->
+For code beyond the diff (callers, what a change affects), ask the graph first (`graphify query`,
+`graphify affected "<symbol>"`; CLAUDE.md *graphify*). A large `graphify-out/graph.json` diff is expected
+generated output, not churn.
+<!-- MODULE graphify: END -->
 
 ## Findings that recur (check every one; extend this list when a finding repeats)
 - A validator or guard rule masked by another check, so removing it leaves every test green.

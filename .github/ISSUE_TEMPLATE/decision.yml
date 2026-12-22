@@ -1,0 +1,24 @@
+# MODULE github-tracking (SETUP: fill the project; see SETUP.md Step 1.6)
+name: Decision
+description: A product or technical question that needs the owner's answer
+labels: ["type:decision"]
+projects: ["{{GITHUB_OWNER}}/{{PROJECT_NUMBER}}"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options and trade-offs
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: Recommendation
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision (filled when settled, recorded in the spec, then closed)

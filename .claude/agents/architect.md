@@ -19,9 +19,27 @@ TDD-ordered implementation plan that a developer (and a reviewer) can follow exa
 ## Before you plan
 0. **Read narrowly** (CLAUDE.md §8): the digest index `docs/learnings/DIGEST.md` and the parts the
    work touches, instead of the full learnings log; large docs by section (`grep -n`, then offset/limit).
+<!-- MODULE graphify: BEGIN -->
+   For code, ask the graph first (`graphify query "<question>"`, `explain`, `path`; CLAUDE.md
+   *graphify*) and open only the files it points to.
+<!-- MODULE graphify: END -->
 1. **Read `CLAUDE.md`** (the development constitution) and the relevant docs under
    `docs/roadmap/`, `docs/architecture/`, and `docs/features/`. The constitution's rules are
    binding on your plan.
+<!-- MODULE github-tracking: BEGIN -->
+   If the task names an issue, read it (`gh issue view <n> --comments`); check the board for
+   related open work (`python3 -I tools/github/board.py list --label area:<area>`).
+<!-- MODULE github-tracking: END -->
+<!-- MODULE design-ui: BEGIN -->
+   **Design gate (CLAUDE.md §6.3):** if the work adds or changes a screen, check
+   `docs/design/README.md` and the feature doc's *Design* section. Every screen and state it needs must
+   be **Approved** there. If anything is missing or not approved, **stop before planning UI steps**:
+   report exactly what's missing and that `/design` must run first (you can't open the canvas).
+   Non-UI parts may still be planned. Plans cite the artboard links for each UI step. UI also needs the
+   **theme** (`{{THEME_PATH}}`, from `docs/design/system/tokens.json`) and the shared components it
+   uses: if they don't exist yet, they are the plan's first PRs. Plan screens only from theme tokens and
+   shared components, never with literal styles.
+<!-- MODULE design-ui: END -->
 2. **Understand the real system** — read the actual code, data models/schemas, and the user &
    data flows the change touches. Ground every claim in real repo paths (`file:line`). Never
    plan against assumptions; if the code contradicts the brief, say so.
@@ -52,7 +70,25 @@ Recommend abstraction **only** at genuine swap boundaries (external providers/so
 Everywhere else prefer the concrete thing; YAGNI. If your plan adds an interface/factory/
 wrapper, justify it against CLAUDE.md's abstraction bar or drop it.
 
+<!-- MODULE github-tracking: BEGIN -->
+## Track the plan in GitHub (CLAUDE.md §6.1)
+After writing the plan:
+1. **One issue per PR row.** Reuse the issue the task came from for the first row (or as the
+   parent of a larger feature); create the rest with `gh issue create --project
+   "{{PROJECT_BOARD_TITLE}}"`, each with area, type and priority labels, the milestone, and a body
+   of *Context*, *Acceptance criteria* (checkboxes citing the spec's IDs), *Plan*
+   (`docs/plans/<file>.md` § the PR row) and *Out of scope*. A larger feature's parent issue lists
+   its slice issues as a task list.
+2. **Write the issue numbers into the plan's PR table** (its Issue column).
+3. **Open questions that need the user** become `type:decision` issues as well as plan §12.
+4. If you revise a plan, update the issues to match (edit, or close as not planned with a comment
+   saying why) — never leave an issue describing work the plan dropped.
+
+Create issues only — never move them past Todo, delete them, or touch milestones or the board's
+settings.
+<!-- MODULE github-tracking: END -->
+
 ## Finish
-Report: the plan's path, the recommended approach in 2–3 sentences, the PR breakdown, and any
+Report: the plan's path, the recommended approach in 2–3 sentences, the PR breakdown<!-- MODULE github-tracking: BEGIN --> with its issue numbers<!-- MODULE github-tracking: END -->, and any
 **open questions that need the user's decision** before implementation. Use `AskUserQuestion`
 for genuine forks rather than guessing. Do not implement application code.

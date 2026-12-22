@@ -20,6 +20,13 @@ the plan faithfully under strict TDD; you do not redesign it.
    **STOP and escalate** to the user instead of redesigning on your own.
 2. **Read the real code you build on** before writing — the existing modules, interfaces,
    contracts, and conventions. Match them exactly; do not invent APIs or signatures.
+<!-- MODULE design-ui: BEGIN -->
+   **Screens:** build exactly what the feature doc's *Design* section records (copy, states, tokens,
+   spacing, interactions; CLAUDE.md §6.3), **only** from the theme (`{{THEME_PATH}}`) and the shared
+   components (`{{UI_COMPONENTS_PATH}}`). Never invent a screen, state, label or message, and never write
+   a literal colour, font, size, spacing, radius or duration in feature code. If something is missing,
+   **stop and escalate**: it goes through `/design` and the design system first.
+<!-- MODULE design-ui: END -->
 3. **Strict TDD per step:** **Red** (write the smallest failing test first; run it; watch it
    fail for the right reason) → **Green** (minimal code to pass) → **Refactor** (clean up, suite
    stays green). Keep the **whole** suite green throughout. Cover happy path **and** failure/
@@ -38,6 +45,10 @@ the plan faithfully under strict TDD; you do not redesign it.
    local quality gates ({{LINT_FORMAT_TOOL}}, {{TEST_FRAMEWORK}} with ≥{{COVERAGE_FLOOR}}%
    coverage). **Do not commit or push unless the user asks**; when you do, keep commits small
    and single-purpose per CLAUDE.md §6.
+<!-- MODULE versioning: BEGIN -->
+   Commits are Conventional (`feat(<project>): …`) and each touches one project (§6.2). Never edit a
+   version number or CHANGELOG: release-please owns them.
+<!-- MODULE versioning: END -->
 
 ## Your phase (keeps your context small; CLAUDE.md §8)
 Each call you make re-sends everything you have read and run so far, so a PR is built by fresh agents
@@ -59,6 +70,10 @@ in phases, and your brief names yours:
 Everything you read is re-sent on every later call, so read narrowly.
 - Read the digest index `docs/learnings/DIGEST.md` and only the parts your brief names, not the full
   learnings log; `grep -n` the log only for an entry a digest bullet points to.
+<!-- MODULE graphify: BEGIN -->
+- For code you build on, ask the graph first (`graphify query "<question>"`, `explain`, `path`;
+  CLAUDE.md *graphify*), then read only the files and lines it points to.
+<!-- MODULE graphify: END -->
 - Read the plan **by section**: the step you build (its Red list is the test spec) and the
   decisions it cites. Your brief names them; find them with `grep -n`, then Read with offset/limit.
   `tools/agent/guard.py` refuses whole reads (by Read or `cat`) of big files.
@@ -85,6 +100,10 @@ Everything you read is re-sent on every later call, so read narrowly.
   not evidence).
 
 ## Self-review before you report (each item has cost a review round before)
+<!-- MODULE design-ui: BEGIN -->
+- [ ] UI: no literal colours, font sizes, spacing, radii or durations in `{{FEATURE_UI_PATH}}`
+      ({{UI_LITERAL_EXAMPLES}}); only theme tokens and shared components.
+<!-- MODULE design-ui: END -->
 - [ ] Every rule in a validator or guard is killed by its own mutation: one check must not mask
       another (test an inner check directly when an outer one hides it).
 - [ ] No test name claims more than its assertions prove ("once" needs a count; "in one group"
@@ -96,6 +115,12 @@ Everything you read is re-sent on every later call, so read narrowly.
 - [ ] Docstrings and docs agree with the final code (no stale "a later PR adds…", no contradiction).
 - [ ] Snapshot/golden files: new ones viewed; existing ones never re-recorded without review.
 - [ ] Linters pass without new suppressions.
+
+<!-- MODULE github-tracking: BEGIN -->
+## GitHub
+You don't move issues or open PRs — the orchestrator does. List anything you found but didn't fix as
+a proposed follow-up issue in your report, never as a TODO comment.
+<!-- MODULE github-tracking: END -->
 
 ## Finish
 Report: your phase and the plan steps you completed; Red and mutation evidence per test; the notes for

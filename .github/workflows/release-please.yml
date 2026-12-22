@@ -1,0 +1,23 @@
+# MODULE versioning (SETUP.md Step 1.6). Versions each project in release-please-config.json on its
+# own (CLAUDE.md §6.2). On every push to main, release-please reads the Conventional Commits that
+# touched each project's directory, keeps one release PR per project open (version bump + CHANGELOG.md),
+# and when a human merges that PR, tags <component>-vX.Y.Z and creates the GitHub release.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
