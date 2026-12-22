@@ -74,7 +74,7 @@ class RepoTestCase(unittest.TestCase):
             "hang_marker": "WEDGED",
             "attempts": 3,
         }))
-        self.saved_git_env = {k: v for k, v in os.environ.items() if k.startswith("GIT_")}
+        self.saved_git_env = {k: v for k, v in os.environ.items() if k.startswith(("GIT_", "PRE_COMMIT_"))}
         for key in self.saved_git_env:
             del os.environ[key]
         self.env = {
