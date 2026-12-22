@@ -1,0 +1,11 @@
+# MODULE graphify (SETUP.md Step 1.6). What graphify leaves out of the knowledge graph, on top of
+# .gitignore (CLAUDE.md "graphify").
+# SETUP: list generated or vendored code that would swamp the graph, e.g. mobile platform projects
+# (`app/ios/`, `app/android/`), generated clients, vendored libraries.
+{{GENERATED_CODE_PATHS}}
+# Lock files and release bookkeeping: data, not code.
+*.lock
+.release-please-manifest.json
+**/CHANGELOG.md
+# The graph itself.
+graphify-out/

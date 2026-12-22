@@ -18,10 +18,19 @@ repos:
     rev: v5.0.0    # SETUP: pin to the current release
     hooks:
       - id: end-of-file-fixer
+        # MODULE graphify: BEGIN
+        exclude: ^(graphify-out/|\.claude/skills/graphify/)
+        # MODULE graphify: END
       - id: trailing-whitespace
+        # MODULE graphify: BEGIN
+        exclude: ^(graphify-out/|\.claude/skills/graphify/)
+        # MODULE graphify: END
       - id: check-merge-conflict
       - id: detect-private-key
       - id: check-added-large-files
+        # MODULE graphify: BEGIN
+        exclude: ^(graphify-out/|\.claude/skills/graphify/)
+        # MODULE graphify: END
 
   # MODULE versioning: BEGIN
   # --- Conventional Commits, which release-please reads (CLAUDE.md §6.2) ---

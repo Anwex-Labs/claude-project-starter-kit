@@ -63,6 +63,10 @@ in phases, and your brief names yours:
 Everything you read is re-sent on every later call, so read narrowly.
 - Read the digest index `docs/learnings/DIGEST.md` and only the parts your brief names, not the full
   learnings log; `grep -n` the log only for an entry a digest bullet points to.
+<!-- MODULE graphify: BEGIN -->
+- For code you build on, ask the graph first (`graphify query "<question>"`, `explain`, `path`;
+  CLAUDE.md *graphify*), then read only the files and lines it points to.
+<!-- MODULE graphify: END -->
 - Read the plan **by section**: the step you build (its Red list is the test spec) and the
   decisions it cites. Your brief names them; find them with `grep -n`, then Read with offset/limit.
   `tools/agent/guard.py` refuses whole reads (by Read or `cat`) of big files.

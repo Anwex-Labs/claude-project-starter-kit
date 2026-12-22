@@ -209,6 +209,40 @@ commits.
 Declined: delete `release-please-config.json`, `.release-please-manifest.json`,
 `.github/workflows/release-please.yml` and the conventional-pre-commit hook.
 
+### `graphify`
+[graphify](https://pypi.org/project/graphifyy/) turns the repo into a queryable knowledge graph, so a
+session reads a few-hundred-token subgraph instead of grepping and reading files. Ask: whether the user
+will install it (agents never install it); **code only** (recommended: local AST, no model tokens,
+nothing leaves the machine) or **include the docs** (docs are sent to the model: on the origin project
+the first build cost about 165k input tokens, and each docs refresh costs again); one graph at the root
+(recommended) or one per project; and whether to install its git hooks (recommended).
+
+1. **Vet and pin.** The PyPI name (`graphifyy`, double y) is a stopgap, which is typosquat territory:
+   confirm the PyPI page links the upstream repo, pin an exact version, and read what its PreToolUse
+   hook runs (`graphify hook-guard`: version 0.9.97 only prints a hint, always exits 0, and blocks only
+   with `--strict`). Set `PINNED_VERSION` in `tools/agent/graphify_check.py` and `{{GRAPHIFY_VERSION}}`
+   in CLAUDE.md to it.
+2. **The user installs it** (ask them; don't run it): `uv tool install graphifyy==<version>`.
+3. **Project setup** (you, once it's installed): `graphify install --project` (the `/graphify` skill in
+   `.claude/skills/graphify/`; commit it) and `graphify claude install`. The latter writes a CLAUDE.md
+   section and PreToolUse hooks: the kit already carries both, so keep the kit's versions and remove
+   any duplicate it added, and never keep an absolute home path in a committed hook (`$HOME` instead).
+   Delete the `.graphify-bak` file it leaves.
+4. **Ignore and build:** fill `{{GENERATED_CODE_PATHS}}` in `.graphifyignore`; then
+   `graphify extract . --code-only` and `graphify cluster-only . --no-label --no-viz` (no model
+   calls). Check that a query finds real code in each language (`graphify explain "<a class>"`).
+5. **Git hooks** (the user's machine): `graphify hook install` adds post-commit, post-checkout,
+   post-merge and post-rewrite hooks next to pre-commit's, and a union merge driver for `graph.json`
+   (`.gitattributes`; commit it).
+6. **Commit** `graphify-out/graph.json` and `GRAPH_REPORT.md` (only those; `.gitignore` handles the
+   rest) as `chore: refresh the code graph`.
+7. **Check the install check:** `python3 -I tools/agent/graphify_check.py` prints nothing; with
+   `HOME=/nonexistent PATH=/usr/bin:/bin` it prints the instruction to ask the user.
+
+Declined: delete `.graphifyignore`, `tools/agent/graphify_check.py` and its test, the graphify
+`.gitignore` lines, and from `.claude/settings.json` the two `graphify hook-guard` PreToolUse hooks
+and the `SessionStart` hook.
+
 ## Step 2 — Placeholder reference (fill every one)
 
 Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`README.md` and
@@ -244,6 +278,8 @@ Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`READM
 | `{{VERSIONED_PROJECTS}}`, `{{VERSIONING_VERB}}` | *versioning:* what is released | `` `app/` and `backend/` ``, `are released independently` |
 | `{{MERGE_METHOD}}` | *versioning:* the one allowed merge method | `Rebase-merge` |
 | `{{PROJECT_PATH}}`, `{{RELEASE_TYPE}}`, `{{COMPONENT}}`, `{{PACKAGE_NAME}}` | *versioning:* each release-please package | `backend`, `python`, `backend`, `widget-backend` |
+| `{{GRAPHIFY_VERSION}}` | *graphify:* the vetted, pinned version | `0.9.97` |
+| `{{GENERATED_CODE_PATHS}}` | *graphify:* generated or vendored code to leave out | `app/ios/`, `app/android/` |
 
 ## Step 3 — Adapt the domain-specific rule
 

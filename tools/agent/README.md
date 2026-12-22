@@ -49,6 +49,14 @@ of big files, waiting by polling), turn multi-call routines into one call, and m
   message text, and it writes nothing.
 - Not part of any build, and not shipped.
 
+<!-- MODULE graphify: BEGIN -->
+`graphify_check.py` is a SessionStart hook. It checks that graphify, which saves reads through its code
+graph, is installed at the pinned version (`PINNED_VERSION`) with its git hooks. For anything missing, it
+prints an instruction the session gets as context: ask the user to run the exact install command, never
+install it yourself, and grep and read as usual meanwhile. It prints nothing when all is well, always
+exits 0, and stays silent on any error.
+<!-- MODULE graphify: END -->
+
 ## Public interface
 The hook contract (the tool call as JSON on stdin; exit 2 with the reason on stderr, or 0) and the
 command lines above. `guard.json`:

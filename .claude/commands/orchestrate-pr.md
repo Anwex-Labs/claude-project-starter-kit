@@ -91,6 +91,10 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   the base, the two files, and these steps:
   1. make the commits exactly as planned (never `--no-verify`); stop and report if a hook fails or a
      file is left over;
+<!-- MODULE graphify: BEGIN -->
+     if the PR changed code, end with `chore: refresh the code graph` (`graphify update .`, then commit
+     only `graphify-out/graph.json` and `GRAPH_REPORT.md`; CLAUDE.md *graphify*);
+<!-- MODULE graphify: END -->
   2. check the middle commits: `bash tools/agent/check-commits.sh <tmp-worktree> <tag> <sha>…` with
      `run_in_background`, in a temporary detached worktree it removes afterwards;
   3. meanwhile, review the diff against the security checklist (Rule C) and write the findings into the

@@ -416,6 +416,46 @@ The **architect** always runs at its pinned premium setting.
 Rationale in one line: **the premium model plans and reviews the risky work → Sonnet orchestrates and
 builds → every agent reads only what it needs and waits without polling.**
 
+<!-- MODULE graphify: BEGIN -->
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file
+relationships. It is **one graph at the repo root**, built **code-only** (local tree-sitter AST, no
+model tokens, nothing leaves the machine) unless the owner chose to include the docs.
+`.graphifyignore` keeps generated code out. graphify is pinned at `graphifyy=={{GRAPHIFY_VERSION}}`
+(`uv tool install`); re-vet its PreToolUse hook (`graphify hook-guard`, hint-only) on any upgrade. Its
+git hooks rebuild the code graph on commit, checkout, merge and rebase.
+
+**Installing graphify is the user's job, never an agent's.** A SessionStart hook
+(`tools/agent/graphify_check.py`) checks that graphify is installed at the pinned version with its git
+hooks. If anything is missing it tells the session, and you must **ask the user** in your first reply
+to run the exact command it names. Do not install, upgrade or hook it yourself. Until it's fixed, grep
+and read files as usual; the graph hint hooks stay silent.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search
+  or source-file read for a codebase question, and put this rule in every subagent prompt that explores
+  code. Read raw files only for lines the graph or an earlier read already located. Use
+  `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused
+  concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do
+  not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost). The
+  post-commit hook does this after every commit, so the refreshed graph is always one commit behind: a
+  PR that changes code ends with its own commit `chore: refresh the code graph` (only
+  `graphify-out/graph.json` and `GRAPH_REPORT.md`).
+- A run of docs-only commits can set `GRAPHIFY_SKIP_HOOK=1`: a background rebuild racing pre-commit's
+  stash can fail a commit and let the next one sweep up its staged files.
+- Clusters stay unnamed (`Community N`) unless the owner asks: naming them calls a model, so never run
+  `graphify label` or `cluster-only` without `--no-label`. Docs go into the graph (`/graphify . --update`,
+  model tokens) only when the owner asks.
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull
+  request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+- If a pull or checkout is blocked by untracked `graphify-out/` files (the post-checkout hook rebuilt
+  on a branch without them), delete those generated files and pull again; check `git log -1` before
+  branching.
+<!-- MODULE graphify: END -->
+
 ## 9. Conventions
 
 - Absolute imports within a module; modules communicate through defined interfaces, not by

@@ -19,6 +19,10 @@ TDD-ordered implementation plan that a developer (and a reviewer) can follow exa
 ## Before you plan
 0. **Read narrowly** (CLAUDE.md §8): the digest index `docs/learnings/DIGEST.md` and the parts the
    work touches, instead of the full learnings log; large docs by section (`grep -n`, then offset/limit).
+<!-- MODULE graphify: BEGIN -->
+   For code, ask the graph first (`graphify query "<question>"`, `explain`, `path`; CLAUDE.md
+   *graphify*) and open only the files it points to.
+<!-- MODULE graphify: END -->
 1. **Read `CLAUDE.md`** (the development constitution) and the relevant docs under
    `docs/roadmap/`, `docs/architecture/`, and `docs/features/`. The constitution's rules are
    binding on your plan.

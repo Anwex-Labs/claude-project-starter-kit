@@ -54,6 +54,11 @@ the tests it touches. Read the digest index `docs/learnings/DIGEST.md` and the p
 the full log, and large docs only by section. Run tests only through `python3 -I tools/agent/runner.py`
 (`start <worktree> <tag> -- <command>`, or `check <worktree> <tag>` for the full suite; Bash timeout
 600000), never with `sleep` or by watching a log.
+<!-- MODULE graphify: BEGIN -->
+For code beyond the diff (callers, what a change affects), ask the graph first (`graphify query`,
+`graphify affected "<symbol>"`; CLAUDE.md *graphify*). A large `graphify-out/graph.json` diff is expected
+generated output, not churn.
+<!-- MODULE graphify: END -->
 
 ## Findings that recur (check every one; extend this list when a finding repeats)
 - A validator or guard rule masked by another check, so removing it leaves every test green.
