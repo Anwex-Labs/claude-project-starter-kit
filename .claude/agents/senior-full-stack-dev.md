@@ -20,6 +20,13 @@ the plan faithfully under strict TDD; you do not redesign it.
    **STOP and escalate** to the user instead of redesigning on your own.
 2. **Read the real code you build on** before writing — the existing modules, interfaces,
    contracts, and conventions. Match them exactly; do not invent APIs or signatures.
+<!-- MODULE design-ui: BEGIN -->
+   **Screens:** build exactly what the feature doc's *Design* section records (copy, states, tokens,
+   spacing, interactions; CLAUDE.md §6.3), **only** from the theme (`{{THEME_PATH}}`) and the shared
+   components (`{{UI_COMPONENTS_PATH}}`). Never invent a screen, state, label or message, and never write
+   a literal colour, font, size, spacing, radius or duration in feature code. If something is missing,
+   **stop and escalate**: it goes through `/design` and the design system first.
+<!-- MODULE design-ui: END -->
 3. **Strict TDD per step:** **Red** (write the smallest failing test first; run it; watch it
    fail for the right reason) → **Green** (minimal code to pass) → **Refactor** (clean up, suite
    stays green). Keep the **whole** suite green throughout. Cover happy path **and** failure/
@@ -93,6 +100,10 @@ Everything you read is re-sent on every later call, so read narrowly.
   not evidence).
 
 ## Self-review before you report (each item has cost a review round before)
+<!-- MODULE design-ui: BEGIN -->
+- [ ] UI: no literal colours, font sizes, spacing, radii or durations in `{{FEATURE_UI_PATH}}`
+      ({{UI_LITERAL_EXAMPLES}}); only theme tokens and shared components.
+<!-- MODULE design-ui: END -->
 - [ ] Every rule in a validator or guard is killed by its own mutation: one check must not mask
       another (test an inner check directly when an outer one hides it).
 - [ ] No test name claims more than its assertions prove ("once" needs a count; "in one group"

@@ -243,10 +243,40 @@ Declined: delete `.graphifyignore`, `tools/agent/graphify_check.py` and its test
 `.gitignore` lines, and from `.claude/settings.json` the two `graphify hook-guard` PreToolUse hooks
 and the `SessionStart` hook.
 
+### `design-ui`
+For any project with a UI. No UI is designed or built without a design system, and no screen without
+an approved drawing (CLAUDE.md §6.3). The design system and the canvas are **Claude artifacts** (types
+*Design System* and *Design*), which only the main session can open: subagents work from the copies
+and notes in `docs/design/`. Ask: the existing design system and design canvas, if any (links), or
+make them; the screen sizes (e.g. phone 390 × 844; web 1280–1440 wide, checked at phone width); the
+UI paths (theme, shared components, feature screens); where the spec describes the look and feel.
+
+1. **The design system first.** Use the user's (`Artifact` list with type "Design System"), or create
+   one with Claude from the spec's look and feel: tokens for colour per theme, type, spacing, radius
+   and size, the key components, voice, icons and motion, and how to map the tokens into the app's UI
+   framework. The owner approves it.
+2. **The canvas.** Use the user's Design canvas, or create one titled after the project; install the
+   design system in it. Existing artboards stay as they are, marked **Drawn**, not **Approved**, until
+   `/design` audits them.
+3. **Copy the design system into the repo:** its `project/tokens.json` and `project/README.md` into
+   `docs/design/system/`, with a first line noting the source link, version and date. Fill
+   `docs/design/README.md`: the links, the design system's contents, one row per existing artboard
+   (link `<canvas>#artboard-<name>`), and the spec's screens with no artboard yet.
+4. **Fill** `{{DESIGN_CANVAS_URL}}`, `{{DESIGN_SYSTEM_URL}}`, `{{LOOK_AND_FEEL}}`, `{{SCREEN_SIZES}}`,
+   `{{THEME_PATH}}`, `{{UI_COMPONENTS_PATH}}`, `{{FEATURE_UI_PATH}}` and `{{UI_LITERAL_EXAMPLES}}`.
+5. **First UI work:** with the github-tracking module, file an issue "Implement the design system as
+   the app theme and components": the theme for every theme in the tokens, fonts bundled, a test
+   against `docs/design/system/tokens.json`, the components, and a check that fails on literal styles
+   in feature code. Create the `type:design` label.
+
+Declined: delete `.claude/commands/design.md`, `docs/design/`, and the two `(design-ui)` lines in
+CLAUDE.md §5's taxonomy.
+
 ## Step 2 — Placeholder reference (fill every one)
 
-Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`README.md` and
-`DIGEST.md`). Grep the tree for `{{` afterward to prove none remain.
+Replace across `CLAUDE.md`, the three agent files, the commands, `docs/learnings/` (`README.md` and
+`DIGEST.md`), and the kept modules' files (Step 1.6). Grep the tree for `{{` afterward to prove none
+remain.
 
 | Placeholder | Meaning | Example |
 |---|---|---|
@@ -280,6 +310,11 @@ Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`READM
 | `{{PROJECT_PATH}}`, `{{RELEASE_TYPE}}`, `{{COMPONENT}}`, `{{PACKAGE_NAME}}` | *versioning:* each release-please package | `backend`, `python`, `backend`, `widget-backend` |
 | `{{GRAPHIFY_VERSION}}` | *graphify:* the vetted, pinned version | `0.9.97` |
 | `{{GENERATED_CODE_PATHS}}` | *graphify:* generated or vendored code to leave out | `app/ios/`, `app/android/` |
+| `{{DESIGN_CANVAS_URL}}`, `{{DESIGN_SYSTEM_URL}}` | *design-ui:* the Claude artifacts | `https://claude.ai/artifact/…` |
+| `{{LOOK_AND_FEEL}}` | *design-ui:* where the spec describes the look | `PRD → Look and feel` |
+| `{{SCREEN_SIZES}}` | *design-ui:* artboard sizes | `phone size (390 × 844)` |
+| `{{THEME_PATH}}`, `{{UI_COMPONENTS_PATH}}`, `{{FEATURE_UI_PATH}}` | *design-ui:* where the theme, shared components and screens live | `app/lib/core/theme/`, `app/lib/ui/`, `app/lib/features/` |
+| `{{UI_LITERAL_EXAMPLES}}` | *design-ui:* what a literal style looks like in this stack | `` `Color(…)`, `TextStyle(fontSize: …)`, `EdgeInsets` numbers `` |
 
 ## Step 3 — Adapt the domain-specific rule
 
@@ -337,6 +372,8 @@ Everything else in the constitution is universal — keep it.
   `grep -rn "{{" CLAUDE.md .claude/ docs/ .github/ .pre-commit-config.yaml` returns nothing.
 - **No setup comments left:** `grep -rn "SETUP:" CLAUDE.md .claude/ docs/ .github/` returns
   nothing.
+- **No module markers left:** `grep -rn "MODULE " CLAUDE.md .claude/ docs/ .github/ tools/ .pre-commit-config.yaml .gitignore .graphifyignore`
+  returns nothing, and the files of every declined module are gone (Step 1.6).
 - **Agents load:** the three agents appear in Claude Code's agent list with the right
   `model`/`effort` (architect `opus`/`xhigh`; code-reviewer `inherit`/`xhigh`;
   senior-full-stack-dev `sonnet`/`xhigh`).

@@ -42,6 +42,16 @@ Closes #<!-- issue number (CLAUDE.md §6.1) -->
 - [ ] Every acceptance criterion above is covered by a passing test.
 - [ ] Full suite green with ≥ the coverage floor; linters/type-checks pass.
 
+<!-- MODULE design-ui: BEGIN -->
+### Design (UI changes only; otherwise write n/a)
+- [ ] Every screen and state built is drawn on the design canvas and **Approved** in
+      `docs/design/README.md` (CLAUDE.md §6.3). Artboards: <!-- links -->
+- [ ] The build matches the feature doc's *Design* section, in every theme; nothing was invented in
+      code.
+- [ ] Built only from the theme and the shared components: no literal colours, fonts, sizes,
+      spacing, radii or durations; any new token or component went into the design system first.
+<!-- MODULE design-ui: END -->
+
 ### Documentation
 - [ ] Inline: docstrings on public modules/classes/functions; comments on non-obvious logic.
 - [ ] Module README(s) created/updated for every touched module (all sections).

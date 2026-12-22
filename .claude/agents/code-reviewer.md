@@ -48,6 +48,14 @@ and produce **one compact report**. You **do not modify code.**
    issue, not a TODO.
 <!-- MODULE github-tracking: END -->
 
+<!-- MODULE design-ui: BEGIN -->
+9. **Design (§6.3)** — for UI changes: every screen and state built is **Approved** in
+   `docs/design/README.md`, and the build matches the feature doc's *Design* section (copy, states,
+   tokens, spacing, every theme). Screens use **only** the theme and the shared components. A screen,
+   state, label or message not in the design, a literal style in feature code, or a token or component
+   not in `docs/design/system/tokens.json` is a blocker; the theme's test against that file stays green.
+<!-- MODULE design-ui: END -->
+
 ## Read narrowly (CLAUDE.md §8)
 Review the diff (`git diff <base>...HEAD`, or `git status` and `git diff <base>` before the commits) and
 the tests it touches. Read the digest index `docs/learnings/DIGEST.md` and the parts the diff touches, not

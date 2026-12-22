@@ -30,6 +30,16 @@ TDD-ordered implementation plan that a developer (and a reviewer) can follow exa
    If the task names an issue, read it (`gh issue view <n> --comments`); check the board for
    related open work (`python3 -I tools/github/board.py list --label area:<area>`).
 <!-- MODULE github-tracking: END -->
+<!-- MODULE design-ui: BEGIN -->
+   **Design gate (CLAUDE.md §6.3):** if the work adds or changes a screen, check
+   `docs/design/README.md` and the feature doc's *Design* section. Every screen and state it needs must
+   be **Approved** there. If anything is missing or not approved, **stop before planning UI steps**:
+   report exactly what's missing and that `/design` must run first (you can't open the canvas).
+   Non-UI parts may still be planned. Plans cite the artboard links for each UI step. UI also needs the
+   **theme** (`{{THEME_PATH}}`, from `docs/design/system/tokens.json`) and the shared components it
+   uses: if they don't exist yet, they are the plan's first PRs. Plan screens only from theme tokens and
+   shared components, never with literal styles.
+<!-- MODULE design-ui: END -->
 2. **Understand the real system** — read the actual code, data models/schemas, and the user &
    data flows the change touches. Ground every claim in real repo paths (`file:line`). Never
    plan against assumptions; if the code contradicts the brief, say so.

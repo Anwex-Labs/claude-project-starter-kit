@@ -21,6 +21,10 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   (`gh issue view <n>`). If none exists, create it (CLAUDE.md §6.1) before starting. Then mark the start:
   `python3 -I tools/github/board.py move <n> "In progress"` and `gh issue edit <n> --add-assignee @me`.
 <!-- MODULE github-tracking: END -->
+<!-- MODULE design-ui: BEGIN -->
+- **UI work:** every screen and state this PR builds must be **Approved** in `docs/design/README.md`
+  (CLAUDE.md §6.3). If not, stop and run `/design` first; don't start the build.
+<!-- MODULE design-ui: END -->
 - Apply the PR's **tier** (CLAUDE.md §8): it picks the developers' effort and the review. This session
   runs on the **Sonnet tier at every tier**; if it is on the premium model, say so once (the user's choice
   wins). For **T0**, do the work yourself and skip to step 4.
@@ -57,6 +61,11 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   findings point to.
 - **T1 and T2:** review it yourself. Read the diff and tests against the plan, go through every item in
   `code-reviewer.md`'s "Findings that recur", and **check the code, not the report**.
+<!-- MODULE design-ui: BEGIN -->
+- **UI work:** you can open the design canvas and the subagents can't, so compare the built screens with
+  their artboards yourself (copy, states, every theme). Any difference is either fixed, or, if the design
+  must change, sent back through `/design`.
+<!-- MODULE design-ui: END -->
 - Snapshots/goldens: rely on the goldens phase's report and open only the doubtful ones (each image stays
   in your context for the rest of the session). Never approve a re-recorded existing one unseen.
 - Send fixes as numbered blocker, should-fix and nit items, each saying exactly what to change. Send them

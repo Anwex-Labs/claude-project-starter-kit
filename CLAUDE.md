@@ -8,6 +8,10 @@ are non-negotiable unless the user explicitly overrides them for a task.
      any that don't exist yet. -->
 Product spec lives in `docs/product/{{PROJECT_NAME}}.md`.
 Phase-by-phase build plan lives in `docs/roadmap/`.
+<!-- MODULE design-ui: BEGIN -->
+Screens are designed first on the **design canvas** ({{DESIGN_CANVAS_URL}}) with the **design
+system** ({{DESIGN_SYSTEM_URL}}); `docs/design/README.md` is the repo's index of them (§6.3).
+<!-- MODULE design-ui: END -->
 
 ---
 
@@ -196,6 +200,8 @@ docs/
   architecture/            # system design notes, boundaries, code-structure.md
   features/                # one PRODUCT doc per feature: what/why, behaviour, API, config
   plans/                   # architect output — one dated plan per task (_TEMPLATE.md)
+  design/README.md         # (design-ui) index of the design canvas: screens, states, approval
+  design/system/           # (design-ui) copy of the design system: tokens.json + rules (never hand-edited)
   learnings/               # running ledger of decisions & gotchas for future sessions
 {{REPO_LAYOUT}}
   <module>/README.md       # MODULE readme, co-located with the code it documents
@@ -207,6 +213,13 @@ docs/
 Before step 1: **Track** — every unit of work has a GitHub issue on the project board (§6.1) before
 it starts. Work that arrives without one gets one.
 <!-- MODULE github-tracking: END -->
+
+<!-- MODULE design-ui: BEGIN -->
+Before step 1, for UI work: **Design** — the design system and the app's theme come first, and every
+token or component the work needs must be in the design system. Every screen, state and UI detail the
+work needs must exist on the design canvas, built from the design system, and be **approved by the
+owner**. Missing ones are drawn there first, with Claude, through `/design` (§6.3).
+<!-- MODULE design-ui: END -->
 
 1. **Plan** — invoke the architect (`/architect` or the `architect` sub-agent). It produces a
    documented plan in `docs/plans/` following `docs/plans/_TEMPLATE.md`, including a
@@ -298,6 +311,53 @@ On `main` it keeps one release PR per project open, which bumps the version, wri
   deletion in SHA-256 repos), use `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`.
 <!-- MODULE versioning: END -->
 
+<!-- MODULE design-ui: BEGIN -->
+### 6.3 Design system, theme and design before building any UI
+
+No UI is designed or built without the design system, and no screen is planned or built from
+imagination.
+
+**The design system is the only source of the look.** The **design system** ({{DESIGN_SYSTEM_URL}})
+defines every colour (per theme), type style, spacing step, radius and size as tokens, plus the
+components, the voice, icons and motion.
+- Something the UI needs that it lacks (a token, a component, a state of a component) is **added to
+  the design system first**, with Claude in the main session, and approved by the owner. It is never a
+  one-off value in a design or in code.
+- The repo keeps a copy in `docs/design/system/` (`tokens.json` and its rules, with the version copied),
+  because subagents can't open artifacts. The copy is never edited by hand: `/design` refreshes it after
+  an approved change to the design system.
+
+**The app implements it once, as its theme.**
+- `{{THEME_PATH}}` maps the tokens into the app's theme, for every theme the design system defines
+  (light and dark), with its fonts bundled. A test checks the theme against
+  `docs/design/system/tokens.json`, so the two can't drift.
+- `{{UI_COMPONENTS_PATH}}` implements the design system's components as the app's widgets/components.
+- Screens use **only** theme tokens and those components. No colour, font, font size, weight, spacing,
+  radius or duration is written as a literal in `{{FEATURE_UI_PATH}}`; one that is missing goes into the
+  design system and the theme first.
+- The theme and the components are the **first UI work**: no screen is built before them.
+
+**Every screen is drawn first.** Before any work that adds or changes a screen, everything it shows
+must be drawn on the **design canvas** ({{DESIGN_CANVAS_URL}}), with the design system installed in
+it, and approved by the owner.
+- **What must be drawn:** every screen the work touches, at {{SCREEN_SIZES}}, in every theme, and each
+  state it can be in: empty, loading, error, offline, and permission asked or refused where they apply.
+  Also every sheet, dialog, picker or notification it opens, the wording on it, and what changes with
+  large text. A detail the code needs but the canvas doesn't show (a label, an error message, a
+  disabled button) counts as missing.
+- **Who draws it:** Claude, in the **main session**, through `/design <feature or issue>`. Subagents
+  can't open artifacts. Existing artboards are kept and extended, never redrawn unasked.
+- **Tracked:** design work is a `type:design` issue in the feature's milestone, and the feature's
+  issues depend on it. It is closed when the **owner approves** the drawings.
+- **Recorded in the repo:** `docs/design/README.md` lists every artboard (link, states, approval), and
+  the feature's `docs/features/<feature>.md` gets a *Design* section with the artboard links and what a
+  developer needs without opening the canvas: copy, states, tokens, spacing and interactions.
+  Subagents build and review from that section.
+- **Gate:** the architect does not plan UI steps until the design is approved; it stops and says
+  `/design` is needed. A design change found while building goes back through `/design`, never
+  improvised in code.
+<!-- MODULE design-ui: END -->
+
 ### Commit & PR sizing (hard rule)
 
 Small, incremental units are **non-negotiable** — they make review careful instead of
@@ -337,6 +397,13 @@ A unit of work is done only when **all** of these hold:
 - [ ] The work has a GitHub issue with area/type/priority labels and a milestone; its board
       status is current, and the PR says `Closes #<issue>`.
 <!-- MODULE github-tracking: END -->
+<!-- MODULE design-ui: BEGIN -->
+- [ ] UI work: every screen and state it builds is drawn on the design canvas and approved (§6.3),
+      recorded in the feature doc's *Design* section, and the build matches it.
+- [ ] UI work: built only from the theme and the shared UI components; no literal colour, font, size,
+      spacing, radius or duration in feature code; any new token or component went into the design
+      system first.
+<!-- MODULE design-ui: END -->
 - [ ] Tests were written first and now pass; acceptance criteria are covered.
 - [ ] The full test suite is green; linters/type-checks pass.
 - [ ] Public code has docstrings; non-obvious logic has comments.
