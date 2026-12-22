@@ -267,6 +267,37 @@ python3 -I tools/github/board.py add <issue>                                    
   comment.
 <!-- MODULE github-tracking: END -->
 
+<!-- MODULE versioning: BEGIN -->
+### 6.2 Versioning and merging
+
+{{VERSIONED_PROJECTS}} {{VERSIONING_VERB}} with **release-please** (`release-please-config.json`,
+`.release-please-manifest.json`, `.github/workflows/release-please.yml`). It reads commits **by
+path**: a commit touching one project's directory counts only toward that project's next version.
+On `main` it keeps one release PR per project open, which bumps the version, writes that project's
+`CHANGELOG.md`, and on merge tags `<component>-vX.Y.Z`. First releases start at 0.1.0
+(`initial-version`; some release types otherwise start at 1.0.0).
+
+- **Commit messages follow Conventional Commits** (enforced by the commit-msg hook):
+  `feat(<project>): …`, `fix(<project>): …`, `chore: …`, `docs: …`; `!` or a `BREAKING CHANGE:`
+  footer for a breaking change.
+- **A commit touches one project.** A change needing two (an API change and its client) is two
+  commits, normally two PRs, the provider first and compatible with clients in the field.
+- **Never hand-edit versions or CHANGELOGs**; release-please owns them. Merging a release PR is a
+  human decision, like any merge.
+- **Merge method: {{MERGE_METHOD}} only** (set in the repo's settings). **Never a merge commit**:
+  release-please reads a merge commit as its PR's title, so every change in it lands in the
+  CHANGELOG twice. With rebase-merge every commit lands on `main` as written, so each must stand
+  alone: Conventional, one project, green. With squash-merge the PR title is the commit, so it is
+  Conventional.
+- **Stacked PRs.** A PR whose base is another PR's branch says so in its body. GitHub retargets it
+  to `main` only when its base branch is deleted; otherwise it merges into the stale base branch,
+  never reaches `main`, and `Closes #<n>` never fires. After a base PR merges, retarget its stacked
+  PRs on purpose (`gh pr edit <n> --base main`); never merge a PR whose base branch already merged.
+- **Deleting a merged branch:** only when no open PR targets it (deleting a base branch retargets
+  its stacked PRs). If `git push --delete` trips the pre-push hook (pre-commit crashes on branch
+  deletion in SHA-256 repos), use `gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`.
+<!-- MODULE versioning: END -->
+
 ### Commit & PR sizing (hard rule)
 
 Small, incremental units are **non-negotiable** — they make review careful instead of
@@ -322,6 +353,9 @@ A unit of work is done only when **all** of these hold:
       reviewable (§6 → *Commit & PR sizing*) — oversized work was split, not shipped whole.
 - [ ] The `code-reviewer` report was produced and its blockers/required actions resolved.
 - [ ] The PR follows `.github/pull_request_template.md` with every checklist item complete.
+<!-- MODULE versioning: BEGIN -->
+- [ ] Commits are Conventional and each touches one project; no hand-edited version or CHANGELOG.
+<!-- MODULE versioning: END -->
 
 ## 8. Model policy and usage budget
 

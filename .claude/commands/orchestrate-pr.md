@@ -106,6 +106,11 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   Name the next PR and its tier. Then **end the session**.
 
 ## After the user merges
+<!-- MODULE versioning: BEGIN -->
+- Check the PR merged into `main` (or its planned base). If open PRs were stacked on this branch, tell
+  the user they now need retargeting (`gh pr edit <n> --base main`) and retarget them only when told.
+  Delete the merged remote branch only when no open PR targets it (CLAUDE.md §6.2).
+<!-- MODULE versioning: END -->
 <!-- MODULE github-tracking: BEGIN -->
 - Check the issue closed and its board status is **Done** (the board does this on merge); if not,
   `board.py move <n> Done`, and close the issue with a comment if GitHub didn't.

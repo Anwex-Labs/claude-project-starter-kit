@@ -1,5 +1,6 @@
 # Local quality gates (CLAUDE.md §9). Install once, per clone:
 #   pre-commit install && pre-commit install --hook-type pre-push
+#   (with the versioning module also: pre-commit install --hook-type commit-msg)
 #
 # SETUP: pin `rev`s to current versions, replace the {{...}} lint hook with the project's real
 # lint/format command, and set `full_check` in tools/agent/runner.json (the push hook runs it). Keep the secret scan and private-key hooks —
@@ -21,6 +22,15 @@ repos:
       - id: check-merge-conflict
       - id: detect-private-key
       - id: check-added-large-files
+
+  # MODULE versioning: BEGIN
+  # --- Conventional Commits, which release-please reads (CLAUDE.md §6.2) ---
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0    # SETUP: pin to the current release
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+  # MODULE versioning: END
 
   # --- Project gates (replace the entries below with real commands) ---
   - repo: local

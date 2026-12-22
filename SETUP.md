@@ -176,6 +176,39 @@ Declined: delete `tools/github/`, `.claude/commands/board.md`, `.github/ISSUE_TE
 `config.yml` if wanted), the `tests-github-board` hook, and from `.claude/settings.json` the
 `permissions.allow` list and the `gh issue|label|project … delete` deny entries.
 
+### `versioning`
+Ask: which directories are separately released projects (one, or several such as `app/` and
+`backend/`), each one's release type (`python`, `dart`, `node`, `simple`, …), component and package
+name; and the merge method — **rebase only** (recommended: every atomic commit lands on `main` and
+release-please reads each) or **squash only** (one commit per PR, titled by the PR). Never merge
+commits.
+
+1. **Fill** `release-please-config.json` with one `packages` entry per project (path → release type,
+   component, package name, `"initial-version": "0.1.0"`) and the manifest with each path at
+   `"0.0.0"`. For a single project at the repo root use path `"."` and set
+   `"include-component-in-tag": false`. Set each project's own version field to `0.0.0` (keep a
+   build number, e.g. `0.0.0+1` for Dart). Without `initial-version` some release types (Dart) make
+   the first release 1.0.0.
+2. **Fill §6.2:** `{{VERSIONED_PROJECTS}}` / `{{VERSIONING_VERB}}` (e.g. "`app/` and `backend/`" /
+   "are released independently", or "The project" / "is released"), and `{{MERGE_METHOD}}`.
+3. **Repo settings** (ask before changing): allow only the chosen merge method
+   (`gh api -X PATCH repos/<repo> -F allow_merge_commit=false -F allow_squash_merge=… -F
+   allow_rebase_merge=…`); for squash, `squash_merge_commit_title=PR_TITLE`. Whether to delete head
+   branches automatically is the user's call: on, GitHub retargets stacked PRs by itself; off, they
+   are retargeted by hand (§6.2).
+4. **Let Actions open PRs:** repo Settings → Actions → General → "Allow GitHub Actions to create and
+   approve pull requests" (`gh api -X PUT repos/<repo>/actions/permissions/workflow -f
+   default_workflow_permissions=read -F can_approve_pull_request_reviews=true`). An organization can
+   forbid it for all its repos; then an org admin must allow it there first. The same switch lets
+   workflows approve PRs, so say so when asking.
+5. **Install the commit-msg hook:** `pre-commit install --hook-type commit-msg`.
+6. **Release PRs:** after a release merges, release-please may leave another project's open release
+   PR conflicting (both touch the manifest) and won't rebuild it while its notes are unchanged. Close
+   it and delete its branch; the next push to `main` opens a fresh one.
+
+Declined: delete `release-please-config.json`, `.release-please-manifest.json`,
+`.github/workflows/release-please.yml` and the conventional-pre-commit hook.
+
 ## Step 2 — Placeholder reference (fill every one)
 
 Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`README.md` and
@@ -208,6 +241,9 @@ Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`READM
 | `{{PROJECT_BOARD_TITLE}}`, `{{PROJECT_NUMBER}}` | *github-tracking:* the Project board | `Widget`, `1` |
 | `{{AREA_LABELS}}`, `{{AREA_NAMES}}` | *github-tracking:* area labels (CLAUDE.md) and their names (issue forms) | `` `area:app` \| `area:backend` ``; `app, backend, infra, docs` |
 | `{{MILESTONE_EXAMPLES}}` | *github-tracking:* the milestones | `Release 1` … `Release 4` |
+| `{{VERSIONED_PROJECTS}}`, `{{VERSIONING_VERB}}` | *versioning:* what is released | `` `app/` and `backend/` ``, `are released independently` |
+| `{{MERGE_METHOD}}` | *versioning:* the one allowed merge method | `Rebase-merge` |
+| `{{PROJECT_PATH}}`, `{{RELEASE_TYPE}}`, `{{COMPONENT}}`, `{{PACKAGE_NAME}}` | *versioning:* each release-please package | `backend`, `python`, `backend`, `widget-backend` |
 
 ## Step 3 — Adapt the domain-specific rule
 

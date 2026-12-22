@@ -38,6 +38,10 @@ the plan faithfully under strict TDD; you do not redesign it.
    local quality gates ({{LINT_FORMAT_TOOL}}, {{TEST_FRAMEWORK}} with ≥{{COVERAGE_FLOOR}}%
    coverage). **Do not commit or push unless the user asks**; when you do, keep commits small
    and single-purpose per CLAUDE.md §6.
+<!-- MODULE versioning: BEGIN -->
+   Commits are Conventional (`feat(<project>): …`) and each touches one project (§6.2). Never edit a
+   version number or CHANGELOG: release-please owns them.
+<!-- MODULE versioning: END -->
 
 ## Your phase (keeps your context small; CLAUDE.md §8)
 Each call you make re-sends everything you have read and run so far, so a PR is built by fresh agents

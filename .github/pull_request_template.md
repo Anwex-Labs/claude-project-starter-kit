@@ -70,6 +70,10 @@ Closes #<!-- issue number (CLAUDE.md §6.1) -->
 - [ ] This PR is **small, single-purpose, and incrementally reviewable** (§6) — oversized or
       mixed-purpose work was split, not shipped whole. Commits are small and atomic.
 - [ ] The `code-reviewer` report was produced and its blockers/required actions addressed.
+<!-- MODULE versioning: BEGIN -->
+- [ ] Conventional commits (or a Conventional title for a squash), each touching one project; no
+      hand-edited version or CHANGELOG (CLAUDE.md §6.2). Stacked on another PR? Say so above.
+<!-- MODULE versioning: END -->
 <!-- MODULE github-tracking: BEGIN -->
 - [ ] The issue is **In review** on the board; deferred findings are new issues, not TODOs.
 <!-- MODULE github-tracking: END -->
