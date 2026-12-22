@@ -6,6 +6,10 @@ diff is doing more than one thing, split it before requesting review.
 
 ## Task
 
+<!-- MODULE github-tracking: BEGIN -->
+Closes #<!-- issue number (CLAUDE.md §6.1) -->
+<!-- MODULE github-tracking: END -->
+
 - **What this PR does:** <!-- one line -->
 - **Plan:** <!-- link to docs/plans/YYYY-MM-DD-<slug>.md -->
 - **Acceptance criteria addressed:** <!-- e.g. AC1.3 -->
@@ -66,4 +70,7 @@ diff is doing more than one thing, split it before requesting review.
 - [ ] This PR is **small, single-purpose, and incrementally reviewable** (§6) — oversized or
       mixed-purpose work was split, not shipped whole. Commits are small and atomic.
 - [ ] The `code-reviewer` report was produced and its blockers/required actions addressed.
+<!-- MODULE github-tracking: BEGIN -->
+- [ ] The issue is **In review** on the board; deferred findings are new issues, not TODOs.
+<!-- MODULE github-tracking: END -->
 - [ ] A human reviewer will approve and merge (agents never merge).

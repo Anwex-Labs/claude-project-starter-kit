@@ -129,6 +129,53 @@ default, then apply their answer. After inventorying the repo, ask (batched):
 - **Git-hook runner & agent name** (the two notes above) — ask only if the inventory suggests a
   mismatch (non-`pre-commit` ecosystem; backend/frontend-only repo).
 
+## Step 1.6 — Optional modules (ask which to keep)
+
+Four modules came from the second project built with this kit. Each is optional: ask the user
+(`AskUserQuestion`, `multiSelect: true`) which to keep, recommending each one whose condition
+holds.
+
+| Module | Recommend when | What it adds |
+|---|---|---|
+| `github-tracking` | The repo is on GitHub and the user wants agents to keep tasks current | Issues on a GitHub Project board as the single place for task state; agents create, move and comment on them |
+| `versioning` | The repo ships releases, or holds several separately released projects | release-please per project, Conventional Commits, a merge-method rule |
+| `graphify` | The codebase will outgrow a few files, and the user agrees to install graphify | A code knowledge graph that agents query before grepping and reading |
+| `design-ui` | The project has a UI | Design system and theme first; every screen drawn on a Claude design canvas and approved before it is built |
+
+**Markers.** A module's text sits between `MODULE <name>: BEGIN` and `MODULE <name>: END` markers
+(`<!-- … -->` in Markdown, `# …` in YAML and shell). For a **kept** module, delete only the marker
+lines (or the marker comments, where both sit on one line). For a **declined** module, delete
+everything between its markers, the markers too, and the files and settings its section below
+lists. `grep -rn "MODULE " .` must return nothing when you're done.
+
+### `github-tracking`
+Ask: the GitHub owner and repo; the Project board to use, or create one (title); the area labels
+(one per project or major part, e.g. `area:app`, `area:backend`, `area:infra`, `area:docs`); the
+milestones (releases or phases).
+
+1. **The `project` scope.** Agents need it to read and move board items:
+   `gh auth refresh -h github.com -s project`. It opens a browser, so ask the user to run it in a
+   terminal of their own; don't run it for them.
+2. **The board.** Reuse an existing Project if the user has one (`gh project list --owner <owner>`),
+   else `gh project create --owner <owner> --title "<title>"` and `gh project link`. Its Status field
+   needs the four statuses **Todo, In progress, In review, Done** (match the board's own spelling, and
+   copy it into `board.json`). To add a missing option, read the field's options first and send
+   **every existing option with its `id`** to `updateProjectV2Field`, plus the new one — without the
+   ids, GitHub replaces the options, clearing every item's status and breaking the board's
+   workflows. Leave the built-in workflows on (item added → Todo, closed or merged → Done); note in
+   CLAUDE.md that they exist.
+3. **Labels and milestones:** `gh label create … --force` for the area labels, `type:feature`,
+   `type:bug`, `type:chore`, `type:decision` (and `type:design` with the `design-ui` module),
+   `priority:P0`–`P2` and `blocked`; `gh api repos/<repo>/milestones -f title=…` per milestone.
+4. **Fill** `tools/github/board.json` (`project_number` from the board's URL) and the issue forms'
+   `{{PROJECT_NUMBER}}` and `{{AREA_NAMES}}` (`.github/ISSUE_TEMPLATE/`).
+5. **Check it live:** `python3 -I tools/github/board.py list`, then file the setup itself as the
+   first issue and `board.py move <n> "In progress"`.
+
+Declined: delete `tools/github/`, `.claude/commands/board.md`, `.github/ISSUE_TEMPLATE/` (except
+`config.yml` if wanted), the `tests-github-board` hook, and from `.claude/settings.json` the
+`permissions.allow` list and the `gh issue|label|project … delete` deny entries.
+
 ## Step 2 — Placeholder reference (fill every one)
 
 Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`README.md` and
@@ -157,6 +204,10 @@ Replace across `CLAUDE.md`, the three agent files, and `docs/learnings/` (`READM
 | `{{REVIEW_HUMANS}}` | Who reviews/merges PRs | `Akash / Tandrima` |
 | `{{HIGH_RISK_AREAS}}` | Kinds of work that are T3 (§8 tier table): the developer and reviewer run on the premium model | `auth, payments, schema migrations, concurrency, crypto` |
 | `{{RISKY_PATHS}}` | Paths whose change bumps a PR up a tier (§8) | `` `src/auth/`, `migrations/`, the deploy config `` |
+| `{{GITHUB_OWNER}}`, `{{GITHUB_REPO}}` | *github-tracking:* the repo | `acme`, `widget` |
+| `{{PROJECT_BOARD_TITLE}}`, `{{PROJECT_NUMBER}}` | *github-tracking:* the Project board | `Widget`, `1` |
+| `{{AREA_LABELS}}`, `{{AREA_NAMES}}` | *github-tracking:* area labels (CLAUDE.md) and their names (issue forms) | `` `area:app` \| `area:backend` ``; `app, backend, infra, docs` |
+| `{{MILESTONE_EXAMPLES}}` | *github-tracking:* the milestones | `Release 1` … `Release 4` |
 
 ## Step 3 — Adapt the domain-specific rule
 

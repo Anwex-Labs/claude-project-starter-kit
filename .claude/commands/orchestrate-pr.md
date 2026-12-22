@@ -16,6 +16,11 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   they cite, and the open-question answers (`grep -n`, then offset/limit).
 - State comes from git, not memory. Use `gh pr list --state all --base <base>` and
   `git worktree list`. There must be no open PR for this step and no stray worktree.
+<!-- MODULE github-tracking: BEGIN -->
+- Find the PR row's **issue** (the plan's Issue column; else `board.py list --status Todo`) and read it
+  (`gh issue view <n>`). If none exists, create it (CLAUDE.md §6.1) before starting. Then mark the start:
+  `python3 -I tools/github/board.py move <n> "In progress"` and `gh issue edit <n> --add-assignee @me`.
+<!-- MODULE github-tracking: END -->
 - Apply the PR's **tier** (CLAUDE.md §8): it picks the developers' effort and the review. This session
   runs on the **Sonnet tier at every tier**; if it is on the premium model, say so once (the user's choice
   wins). For **T0**, do the work yourself and skip to step 4.
@@ -60,6 +65,10 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   escalate the step (§8).
 - When a finding is new and likely to recur, add it to the self-review list in
   `senior-full-stack-dev.md` and to the reviewer's list, in this PR or the next.
+<!-- MODULE github-tracking: BEGIN -->
+- A finding you agree to defer, or a follow-up a developer reported, becomes a new issue (labels,
+  milestone, `Found in #<pr>` once the PR exists) — never a TODO comment.
+<!-- MODULE github-tracking: END -->
 
 ## 4. Verify, then ask
 - Run the full suite through the runner, so every test really runs:
@@ -89,10 +98,18 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   4. push with `run_in_background` (the pre-push hook skips the suite when step 4's check passed on
      exactly the pushed tree); confirm with `git ls-remote`;
   5. open the PR from `pr-<id>.md`; **never merge**; report the link.
+<!-- MODULE github-tracking: BEGIN -->
+  6. move the issue (`python3 -I tools/github/board.py move <n> "In review"`) and comment the PR link and
+     any deviation from the plan on it. The PR body says `Closes #<n>`.
+<!-- MODULE github-tracking: END -->
 - Run `python3 -I tools/agent/usage_report.py --pr <id>` and give the user its row with the PR link.
   Name the next PR and its tier. Then **end the session**.
 
 ## After the user merges
+<!-- MODULE github-tracking: BEGIN -->
+- Check the issue closed and its board status is **Done** (the board does this on merge); if not,
+  `board.py move <n> Done`, and close the issue with a comment if GitHub didn't.
+<!-- MODULE github-tracking: END -->
 Remove the PR's worktree and local branch, after confirming nothing is uncommitted or unpushed.
 
 $ARGUMENTS

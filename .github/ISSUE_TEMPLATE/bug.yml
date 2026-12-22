@@ -1,0 +1,32 @@
+# MODULE github-tracking (SETUP: fill the areas and the project; see SETUP.md Step 1.6)
+name: Bug
+description: Something does not behave as the spec or a feature doc says
+labels: ["type:bug"]
+projects: ["{{GITHUB_OWNER}}/{{PROJECT_NUMBER}}"]
+body:
+  - type: markdown
+    attributes:
+      value: "**No real user data here** — no names, records, screenshots of personal data or account details. Use made-up examples."
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [{{AREA_NAMES}}]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what should have happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version, device and OS

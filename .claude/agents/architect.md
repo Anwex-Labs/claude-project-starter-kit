@@ -22,6 +22,10 @@ TDD-ordered implementation plan that a developer (and a reviewer) can follow exa
 1. **Read `CLAUDE.md`** (the development constitution) and the relevant docs under
    `docs/roadmap/`, `docs/architecture/`, and `docs/features/`. The constitution's rules are
    binding on your plan.
+<!-- MODULE github-tracking: BEGIN -->
+   If the task names an issue, read it (`gh issue view <n> --comments`); check the board for
+   related open work (`python3 -I tools/github/board.py list --label area:<area>`).
+<!-- MODULE github-tracking: END -->
 2. **Understand the real system** — read the actual code, data models/schemas, and the user &
    data flows the change touches. Ground every claim in real repo paths (`file:line`). Never
    plan against assumptions; if the code contradicts the brief, say so.
@@ -52,7 +56,25 @@ Recommend abstraction **only** at genuine swap boundaries (external providers/so
 Everywhere else prefer the concrete thing; YAGNI. If your plan adds an interface/factory/
 wrapper, justify it against CLAUDE.md's abstraction bar or drop it.
 
+<!-- MODULE github-tracking: BEGIN -->
+## Track the plan in GitHub (CLAUDE.md §6.1)
+After writing the plan:
+1. **One issue per PR row.** Reuse the issue the task came from for the first row (or as the
+   parent of a larger feature); create the rest with `gh issue create --project
+   "{{PROJECT_BOARD_TITLE}}"`, each with area, type and priority labels, the milestone, and a body
+   of *Context*, *Acceptance criteria* (checkboxes citing the spec's IDs), *Plan*
+   (`docs/plans/<file>.md` § the PR row) and *Out of scope*. A larger feature's parent issue lists
+   its slice issues as a task list.
+2. **Write the issue numbers into the plan's PR table** (its Issue column).
+3. **Open questions that need the user** become `type:decision` issues as well as plan §12.
+4. If you revise a plan, update the issues to match (edit, or close as not planned with a comment
+   saying why) — never leave an issue describing work the plan dropped.
+
+Create issues only — never move them past Todo, delete them, or touch milestones or the board's
+settings.
+<!-- MODULE github-tracking: END -->
+
 ## Finish
-Report: the plan's path, the recommended approach in 2–3 sentences, the PR breakdown, and any
+Report: the plan's path, the recommended approach in 2–3 sentences, the PR breakdown<!-- MODULE github-tracking: BEGIN --> with its issue numbers<!-- MODULE github-tracking: END -->, and any
 **open questions that need the user's decision** before implementation. Use `AskUserQuestion`
 for genuine forks rather than guessing. Do not implement application code.

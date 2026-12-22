@@ -5,11 +5,20 @@ description: Implement an approved plan (senior-full-stack-dev, strict TDD), the
 Implement the following plan/task, then review it — you are the orchestrator, delegating to
 the two subagents (do not implement or review yourself):
 
+<!-- MODULE github-tracking: BEGIN -->
+0. Find the work's GitHub issue (from the plan's PR table, or the task) and move it to
+   **In progress** (`python3 -I tools/github/board.py move <n> "In progress"`; CLAUDE.md §6.1).
+   If there is none, create it first.
+<!-- MODULE github-tracking: END -->
 1. Delegate to the **`senior-full-stack-dev`** subagent to implement it step by step under
    strict TDD (Red → Green → Refactor), keeping the whole suite green and updating every
    required documentation surface.
 2. When it finishes, **automatically** delegate to the **`code-reviewer`** subagent to review
    the resulting diff, and surface its compact report to the user.
+<!-- MODULE github-tracking: BEGIN -->
+3. Comment progress on the issue (what was built, what is left). Proposed follow-ups become new issues
+   once the user agrees. When a PR is opened, it says `Closes #<n>` and the issue moves to **In review**.
+<!-- MODULE github-tracking: END -->
 
 Per CLAUDE.md §8, the developer and reviewer run on the model and effort of the work's tier (the
 plan's PR table names it; developer: T1 `sonnet`/`medium`, T2 and T3 `sonnet`/`xhigh`; reviewer: a fresh

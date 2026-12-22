@@ -1,5 +1,13 @@
 {
   "permissions": {
+    "allow": [
+      "Bash(python3 -I tools/github/board.py:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr checks:*)"
+    ],
     "deny": [
       "Read(.env)",
       "Read(.env.local)",
@@ -27,7 +35,16 @@
       "Edit(//tmp/agent-runs/check-passed/**)",
       "Write(//tmp/agent-runs/check-passed/**)",
       "Edit(//private/tmp/agent-runs/check-passed/**)",
-      "Write(//private/tmp/agent-runs/check-passed/**)"
+      "Write(//private/tmp/agent-runs/check-passed/**)",
+      "Bash(gh issue delete:*)",
+      "Bash(gh label delete:*)",
+      "Bash(gh project delete:*)",
+      "Bash(gh project field-delete:*)",
+      "Bash(gh project item-delete:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh release delete:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)"
     ]
   },
   "hooks": {

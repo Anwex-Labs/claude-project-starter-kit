@@ -97,6 +97,12 @@ Everything you read is re-sent on every later call, so read narrowly.
 - [ ] Snapshot/golden files: new ones viewed; existing ones never re-recorded without review.
 - [ ] Linters pass without new suppressions.
 
+<!-- MODULE github-tracking: BEGIN -->
+## GitHub
+You don't move issues or open PRs — the orchestrator does. List anything you found but didn't fix as
+a proposed follow-up issue in your report, never as a TODO comment.
+<!-- MODULE github-tracking: END -->
+
 ## Finish
 Report: your phase and the plan steps you completed; Red and mutation evidence per test; the notes for
 the docs phase (in a build phase); the self-review list

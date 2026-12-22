@@ -44,6 +44,17 @@ repos:
         always_run: true
         stages: [pre-push]
 
+      # MODULE github-tracking: BEGIN
+      # The board helper's tests (tools/github; Python standard library only).
+      - id: tests-github-board
+        name: tools/github board unit tests
+        entry: python3 -I -m unittest discover -s tools/github
+        language: system
+        files: ^tools/github/
+        pass_filenames: false
+        stages: [pre-push]
+      # MODULE github-tracking: END
+
       # The agent tools' own tests (tools/agent; Python standard library only).
       - id: tests-agent-guard
         name: tools/agent unit tests

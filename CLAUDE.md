@@ -203,11 +203,16 @@ docs/
 
 ## 6. Workflow for any new development
 
+<!-- MODULE github-tracking: BEGIN -->
+Before step 1: **Track** — every unit of work has a GitHub issue on the project board (§6.1) before
+it starts. Work that arrives without one gets one.
+<!-- MODULE github-tracking: END -->
+
 1. **Plan** — invoke the architect (`/architect` or the `architect` sub-agent). It produces a
    documented plan in `docs/plans/` following `docs/plans/_TEMPLATE.md`, including a
    TDD-ordered step list, the documentation updates required, and an **incremental PR
    breakdown** — how the work splits into a sequence of small, independently reviewable PRs
-   (per *Commit & PR sizing* below). The architect designs the work to ship in small
+   (per *Commit & PR sizing* below)<!-- MODULE github-tracking: BEGIN -->, with **one issue per PR row**<!-- MODULE github-tracking: END -->. The architect designs the work to ship in small
    increments **from the outset**; sizing is a planning-time concern, not bolted on after.
 2. **Implement** — follow the plan, TDD each step (Red → Green → Refactor). Use `/dev`.
 3. **Document** — update every documentation surface as you go.
@@ -220,6 +225,47 @@ docs/
    a human ({{REVIEW_HUMANS}}) reviews, approves, and merges. Agents are blocked from
    `gh pr merge` via `.claude/settings.json`; branch protection should require the approval
    server-side too.
+<!-- MODULE github-tracking: BEGIN -->
+   The PR body says `Closes #<issue>`, and the issue moves to **In review**.
+<!-- MODULE github-tracking: END -->
+
+<!-- MODULE github-tracking: BEGIN -->
+### 6.1 Tracking work in GitHub (issues + the project board)
+
+GitHub is the single place for task state — not plan files, not TODO comments, not memory.
+Repo `{{GITHUB_OWNER}}/{{GITHUB_REPO}}`; board **"{{PROJECT_BOARD_TITLE}}"** (a GitHub Project);
+settings in `tools/github/board.json`. Use the helper — it resolves the board's IDs for you:
+
+```bash
+python3 -I tools/github/board.py list [--status "In progress"] [--label area:<area>] [--milestone "<milestone>"]
+python3 -I tools/github/board.py move <issue> "<Todo|In progress|In review|Done>"   # adds to board if missing
+python3 -I tools/github/board.py add <issue>                                         # add as Todo
+```
+
+- **Issue = one PR-sized unit of work.** Title in plain words; body has *Context*, *Acceptance
+  criteria* (checkboxes, citing the spec's requirement IDs), *Plan* link, and *Out of scope*. A
+  larger feature gets a parent issue whose body lists its slice issues as a task list.
+- **Labels — always set all three kinds:** area ({{AREA_LABELS}}); type (`type:feature` |
+  `type:bug` | `type:chore` | `type:decision`); priority (`priority:P0` | `priority:P1` |
+  `priority:P2`). Add `blocked` with a comment saying on what.
+- **Milestone** = the release or phase it ships in ({{MILESTONE_EXAMPLES}}).
+- **Create** with `gh issue create --repo {{GITHUB_OWNER}}/{{GITHUB_REPO}} --title … --body-file …
+  --label … --milestone … --project "{{PROJECT_BOARD_TITLE}}"` (lands as Todo).
+- **Status moves** (the agent doing the work makes them): **Todo** → **In progress** (work starts;
+  also `gh issue edit <n> --add-assignee @me`) → **In review** (PR opened with `Closes #<n>`) →
+  **Done** (the board's built-in workflows do this when the PR merges or the issue closes; check
+  they did — GitHub doesn't always close a linked issue, so close it by hand with a comment if not).
+  `board.py move` stays the way to set a status, and is safe to repeat.
+- **Progress notes** go on the issue as a short comment when a status changes or a plan
+  deviates — what changed and why, never personal data or secrets.
+- **Follow-ups, never TODOs.** A bug, gap or deferred review finding becomes a new issue
+  (`Found in #<pr>`), not a code comment.
+- **Decisions** the user must make become `type:decision` issues; the answer is recorded on the
+  issue and in the spec, then the issue is closed.
+- Agents may create, label, comment on, assign and move issues. They **never** delete issues,
+  labels, milestones or the board, never close an issue that isn't done, and never edit a human's
+  comment.
+<!-- MODULE github-tracking: END -->
 
 ### Commit & PR sizing (hard rule)
 
@@ -256,6 +302,10 @@ revertable. This binds both the developer (commits) and whoever opens the PR.
 A unit of work is done only when **all** of these hold:
 
 - [ ] A plan exists in `docs/plans/` (for anything beyond a trivial fix).
+<!-- MODULE github-tracking: BEGIN -->
+- [ ] The work has a GitHub issue with area/type/priority labels and a milestone; its board
+      status is current, and the PR says `Closes #<issue>`.
+<!-- MODULE github-tracking: END -->
 - [ ] Tests were written first and now pass; acceptance criteria are covered.
 - [ ] The full test suite is green; linters/type-checks pass.
 - [ ] Public code has docstrings; non-obvious logic has comments.
@@ -323,6 +373,9 @@ The **architect** always runs at its pinned premium setting.
 - **Scale mutation evidence to risk** (`senior-full-stack-dev.md`).
 - **Tests only through `tools/agent/runner.py`, and never wait by polling.** One call runs a test command detached, waits, and prints a short summary; `runner.py mutate` does a mutation in one call; `runner.py check` runs the full suite and stamps the tree so the pre-push hook doesn't repeat it. The guard refuses the slow commands in `guard.json` when run directly, and `sleep` waits.
 - **One session per PR.** Open the PR, report, and end the session, so no context is carried between PRs. `/orchestrate-pr` runs this loop.
+<!-- MODULE github-tracking: BEGIN -->
+- **Query the board, don't read it whole.** `board.py list` with filters, `gh issue view <n>` for one issue.
+<!-- MODULE github-tracking: END -->
 - **Delegate bulk reading.** When one-off bulk reading is needed (a long log or file), hand it to a Sonnet-tier agent and keep the orchestrating session's context small.
 - **Measure, don't guess.** `python3 -I tools/agent/usage_report.py` prints per-PR token use from the local Claude Code transcripts (`--pr <id>` for one row). Each PR session ends with its row; check the table before changing this policy.
 

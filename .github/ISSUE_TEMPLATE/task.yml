@@ -1,0 +1,44 @@
+# MODULE github-tracking (SETUP: fill the areas and the project; see SETUP.md Step 1.6)
+name: Task
+description: A PR-sized unit of work — a feature slice or a chore (CLAUDE.md §6.1)
+labels: ["type:feature"]
+projects: ["{{GITHUB_OWNER}}/{{PROJECT_NUMBER}}"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [{{AREA_NAMES}}]
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P0 — needed for the next release, P1 — soon after, P2 — later]
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this exists. Cite the spec's requirement IDs.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: plan
+    attributes:
+      label: Plan
+      description: docs/plans/<file>.md and the PR row, once the architect has planned it
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope

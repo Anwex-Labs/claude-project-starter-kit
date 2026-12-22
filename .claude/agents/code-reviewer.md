@@ -42,6 +42,11 @@ and produce **one compact report**. You **do not modify code.**
 <!-- SETUP: domain-safety — keep this point only if you kept CLAUDE.md §3.8. -->
 7. **Domain safety invariants (§3.8)** — intact, hardcoded, not bypassable by config or model
    output; audited where required.
+<!-- MODULE github-tracking: BEGIN -->
+8. **Tracking (§6.1)** — the work has an issue (labels, milestone) and the diff meets its acceptance
+   criteria (`gh issue view <n>`). Anything you defer goes in the report as a proposed follow-up
+   issue, not a TODO.
+<!-- MODULE github-tracking: END -->
 
 ## Read narrowly (CLAUDE.md §8)
 Review the diff (`git diff <base>...HEAD`, or `git status` and `git diff <base>` before the commits) and
