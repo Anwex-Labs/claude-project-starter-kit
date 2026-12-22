@@ -98,6 +98,11 @@ Notes:
 - **Git hooks:** the kit uses `pre-commit`. If the ecosystem uses a different runner (husky,
   lefthook, …), adapt `.pre-commit-config.yaml` to that tool — keep the **intent**: a secret
   scan + lint/format on commit, and the test suite on push.
+- **Several projects in one repo** (e.g. a mobile app in `app/` and a server in `backend/`): give §2 a
+  column per project, §3.1 a layer flow per project (they meet only at their API), and Rule A's
+  integration-test example per project; keep the coverage floor per project; give each project its
+  own pinned toolchain (e.g. `uv`, FVM) and its own pre-commit hooks scoped with `files: ^<project>/`,
+  so a push runs only the suites whose files changed. Pair it with the `versioning` module (Step 1.6).
 - **Agent name:** `senior-full-stack-dev` is just a role name. If "full-stack" doesn't fit
   (e.g. a backend-only or frontend-only repo), rename the agent — the file, its `name:` field,
   and the `agent:` line in `.claude/commands/dev.md` must all match.
@@ -360,6 +365,10 @@ Everything else in the constitution is universal — keep it.
      test commands take more than a few seconds?" Leave it empty to enforce only the read, `cat`,
      `sleep` and stamp rules.
    - Keep the agent tools' tests in the pre-push hooks.
+   - The agent tools run on the system `python3` (3.9+, standard library). If the project lints Python
+     with a newer target, give `tools/` its own linter config pinned to 3.9 (e.g. a `tools/ruff.toml`
+     with `target-version = "py39"`), or the linter rewrites `Optional[X]` as `X | None` and a hook
+     crashes on 3.9 — and a crashing hook fails open on every tool call.
 6. **Create the doc dirs** referenced by the constitution's taxonomy (§5): `docs/plans/` (keep
    `_TEMPLATE.md`), `docs/features/`, `docs/architecture/` (with `code-structure.md`),
    `docs/learnings/` (with `README.md` and `DIGEST.md`), plus `docs/product/` (the spec/PRD, if any) and
