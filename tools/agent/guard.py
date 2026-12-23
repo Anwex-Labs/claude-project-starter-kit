@@ -13,8 +13,14 @@ context or calls for nothing. It refuses these tool calls, and tells the agent w
   invokes `runner.py` itself is allowed, though its arguments name the command.
 - **Waiting with `sleep`** of `min_refused_sleep_seconds` or more in a foreground command. Use
   `runner.py wait`, or run the command with run_in_background.
-- **Writing a check stamp by hand** (a `check-passed` path with a writing command): the pre-push hook
-  skips the full suite for a stamped tree, so only `runner.py` may write one.
+- **Writing a check stamp by hand** (a `check-passed` path with a writing command, or redirected into):
+  the pre-push hook skips the full suite for a stamped tree, so only `runner.py` may write one.
+
+The Bash rules look at each simple command of the line, found by `split_command`: it splits on `;`, `&&`,
+`||`, `|`, `&`, parentheses and newlines, but not inside quotes; it treats heredoc bodies as text; and
+it also splits the script of a `bash -c` / `sh -c` / `eval`. Quoted text and heredocs only *mention* a
+command, so the runner and sleep rules ignore them. It is not a full shell parser: on a line it cannot
+read (an unclosed quote) every Bash rule allows the call.
 
 Configuration is `guard.json` beside this file (SETUP.md fills `runner_only` per project). Wiring:
 `.claude/settings.json` runs `python3 -I "$CLAUDE_PROJECT_DIR/tools/agent/guard.py"` for Read and Bash.
@@ -23,11 +29,12 @@ The hook reads the tool call as JSON on stdin; exit code 2 blocks the call and s
 **fails open**: a bug here must never block every tool call. Python 3.9+, standard library only.
 """
 import json
+import os
 import re
-import shlex
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional, Tuple
 
 CONFIG_PATH = Path(__file__).resolve().parent / "guard.json"
 
@@ -38,14 +45,25 @@ DEFAULTS = {
     "min_refused_sleep_seconds": 5,
 }
 
-SEGMENT = re.compile(r"((?:[<>]&|&>|[^;&|\n])+)(&&|\|\||&|;|\||\n|$)")
-"""One command segment (redirections such as `2>&1` included) and the operator that ends it."""
+SEPARATORS = ("&&", "||", "|&", ";;", ";", "&", "|", "(", ")", "\n")
+"""What ends a simple command, longest first."""
 
-SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\n")
-SLEEP = re.compile(r"(?:^|[\s;&|(])sleep\s+(\d+(?:\.\d+)?)([smhd]?)(?=$|[\s;&|)])")
+REDIRECT = re.compile(r"(?:\d+|&)?(?:>>|>&|>\||<<<|<<-|<<|<>|<&|>|<)")
+"""A redirection operator with its optional file descriptor (`2>`, `&>>`, `<<-`)."""
+
+QUOTE_ESCAPES_IN_DOUBLE = '"\\$`\n'
+SHELLS = {"bash", "sh", "zsh", "dash"}
+KEYWORDS = {"!", "{", "}", "if", "then", "elif", "else", "while", "until", "do", "time"}
+WRAPPERS = {"env", "sudo", "command", "builtin", "exec", "nohup", "nice", "xargs"}
+ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
+MAX_NESTING = 3
+
+SLEEP_DURATION = re.compile(r"^(\d+(?:\.\d+)?)([smhd]?)$")
 SLEEP_UNIT_SECONDS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
 STAMP_DIR_NAME = "check-passed"
-STAMP_WRITER = re.compile(r"(?:^|[\s;&|(])(touch|cp|mv|tee|ln|mkdir|install|rsync|dd|echo|printf|python3?|perl)\b|>")
+STAMP_WRITERS = {"touch", "cp", "mv", "tee", "ln", "mkdir", "install", "rsync", "dd", "python", "python3",
+                 "perl"} | SHELLS
+"""Commands that can write a file themselves; `echo` and `printf` only write through a redirection."""
 RUNNER_CALL = re.compile(r"(?:^|[\s/])runner\.py\s")
 
 READ_MESSAGE = (
@@ -84,6 +102,215 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
     return dict(DEFAULTS, **loaded)
 
 
+@dataclass
+class Segment:
+    """One simple command of a Bash line, as much of it as the rules need."""
+
+    text: str = ""
+    """Its source text, quotes kept, heredoc bodies left out."""
+    shape: str = ""
+    """Its source text with every quoted string emptied (`grep -n ""`): what it runs, not what it says."""
+    words: List[str] = field(default_factory=list)
+    """Its words with quotes removed, redirections and their targets left out."""
+    redirects: List[Tuple[str, str]] = field(default_factory=list)
+    """Each redirection as (operator, target), such as ("2>", "/dev/null") or ("<<", "EOF")."""
+    heredoc: str = ""
+    """The bodies of its heredocs."""
+    ends_with: str = ""
+    """The separator after it (`|`, `&&`, a newline), or "" at the end of the line."""
+
+    def command_index(self) -> Optional[int]:
+        """Where the command name is in `words`, past assignments, keywords (`do`) and wrappers
+        (`env`, `xargs`) with their options; None if there is no command."""
+        index, after_wrapper = 0, False
+        while index < len(self.words):
+            word = self.words[index]
+            if (ASSIGNMENT.match(word) or word in KEYWORDS or word in WRAPPERS
+                    or (after_wrapper and word.startswith("-"))):
+                after_wrapper = after_wrapper or word in WRAPPERS
+                index += 1
+                continue
+            return index
+        return None
+
+    def command(self) -> str:
+        """The command's name without its directory (`touch` for `/usr/bin/touch`), or ""."""
+        index = self.command_index()
+        return os.path.basename(self.words[index]) if index is not None else ""
+
+    def writes_to(self) -> List[str]:
+        """The targets of its output redirections (`>`, `>>`, `&>`, `2>`)."""
+        return [target for operator, target in self.redirects if ">" in operator and not operator.endswith(">&")]
+
+    def prints_stdout(self) -> bool:
+        """Whether its standard output reaches the screen: not piped, not redirected to a file."""
+        if self.ends_with in ("|", "|&"):
+            return False
+        for operator, target in self.redirects:
+            fd = operator.rstrip("<>&|-")
+            if ">" in operator and fd in ("", "1", "&") and not (operator.endswith(">&") and target.isdigit()):
+                return False
+        return True
+
+
+class Unparseable(ValueError):
+    """The line is not one `split_command` can read (an unclosed quote)."""
+
+
+class _Scanner:
+    """Reads a Bash line character by character into Segments (see `split_command`)."""
+
+    def __init__(self, command: str):
+        self.command = command
+        self.segments: List[Segment] = []
+        self.current = Segment()
+        self.start = 0
+        self.shape: List[str] = []
+        self.word: Optional[List[str]] = None
+        self.pending_redirect: Optional[str] = None
+        self.pending_heredocs: List[Tuple[str, bool, Segment]] = []
+
+    def scan(self) -> List[Segment]:
+        command, i = self.command, 0
+        while i < len(command):
+            char = command[i]
+            if char == "\\":
+                if command[i + 1:i + 2] == "\n":  # a line continuation
+                    i += 2
+                    continue
+                self._add(command[i + 1:i + 2], command[i:i + 2])
+                i += 2
+            elif char == "'":
+                end = command.find("'", i + 1)
+                if end == -1:
+                    raise Unparseable("unclosed single quote")
+                self._add(command[i + 1:end], "''")
+                i = end + 1
+            elif char == '"':
+                i = self._double_quoted(i)
+            elif char == "#" and self.word is None:  # a comment, to the end of the line
+                end = command.find("\n", i)
+                i = len(command) if end == -1 else end
+            elif char in " \t":
+                self._end_word()
+                self.shape.append(char)
+                i += 1
+            else:
+                redirect = REDIRECT.match(command, i) if self.word is None or char in "<>" else None
+                separator = next((s for s in SEPARATORS if command.startswith(s, i)), None)
+                if redirect:
+                    self._end_word()
+                    self.pending_redirect = redirect.group(0)
+                    self.shape.append(redirect.group(0))
+                    i = redirect.end()
+                elif separator:
+                    self._end_segment(separator, i)
+                    i += len(separator)
+                    self.start = i
+                    if separator == "\n":
+                        i = self._read_heredoc_bodies(i)
+                        self.start = i
+                else:
+                    self._add(char, char)
+                    i += 1
+        self._end_segment("", len(command))
+        return self.segments
+
+    def _double_quoted(self, i: int) -> int:
+        """Reads the double-quoted string opening at `i`; returns the index after its closing quote."""
+        command, text, j = self.command, [], i + 1
+        while j < len(command) and command[j] != '"':
+            if command[j] == "\\" and command[j + 1:j + 2] and command[j + 1] in QUOTE_ESCAPES_IN_DOUBLE:
+                text.append(command[j + 1] if command[j + 1] != "\n" else "")
+                j += 2
+            else:
+                text.append(command[j])
+                j += 1
+        if j >= len(command):
+            raise Unparseable("unclosed double quote")
+        self._add("".join(text), '""')
+        return j + 1
+
+    def _add(self, text: str, shape: str) -> None:
+        if self.word is None:
+            self.word = []
+        self.word.append(text)
+        self.shape.append(shape)
+
+    def _end_word(self) -> None:
+        if self.word is None:
+            return
+        word, self.word = "".join(self.word), None
+        if self.pending_redirect is None:
+            self.current.words.append(word)
+            return
+        self.current.redirects.append((self.pending_redirect, word))
+        if self.pending_redirect in ("<<", "<<-"):
+            self.pending_heredocs.append((word, self.pending_redirect == "<<-", self.current))
+        self.pending_redirect = None
+
+    def _end_segment(self, separator: str, end: int) -> None:
+        self._end_word()
+        self.pending_redirect = None  # `<(…)`: a process substitution has no target word
+        segment = self.current
+        segment.text = self.command[self.start:end].strip()
+        segment.shape = "".join(self.shape).strip()
+        segment.ends_with = separator
+        if segment.words or segment.redirects:
+            self.segments.append(segment)
+        self.current, self.shape = Segment(), []
+
+    def _read_heredoc_bodies(self, i: int) -> int:
+        """Skips the bodies of the heredocs opened on the line just ended, giving each to its segment, and
+        returns where the next command starts. A body with no closing line runs to the end, as in Bash."""
+        command = self.command
+        for delimiter, strip_tabs, segment in self.pending_heredocs:
+            lines = []
+            while i < len(command):
+                end = command.find("\n", i)
+                end = len(command) if end == -1 else end
+                line, i = command[i:end], end + 1
+                if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+                    break
+                lines.append(line)
+            segment.heredoc += "".join(line + "\n" for line in lines)
+        self.pending_heredocs = []
+        return min(i, len(command))
+
+
+def split_command(command: str, nesting: int = 0) -> List[Segment]:
+    """The simple commands of a Bash line (see the module docstring), each followed by the commands of
+    the script it runs through `bash -c`, `sh -c` or `eval`. Raises Unparseable on an unclosed quote."""
+    segments = []
+    for segment in _Scanner(command).scan():
+        segments.append(segment)
+        script = _inline_script(segment)
+        if script is not None and nesting < MAX_NESTING:
+            try:
+                segments.extend(split_command(script, nesting + 1))
+            except Unparseable:
+                pass  # the outer segment is still checked
+    return segments
+
+
+def _inline_script(segment: Segment) -> Optional[str]:
+    """The script a segment runs as a string: the argument of `bash -c` (or `-ec`…), or `eval`'s words."""
+    index = segment.command_index()
+    if index is None:
+        return None
+    name, rest = segment.command(), segment.words[index + 1:]
+    if name == "eval":
+        return " ".join(rest)
+    if name not in SHELLS:
+        return None
+    for position, word in enumerate(rest):
+        if not word.startswith("-") or word == "--":
+            return None
+        if "c" in word[1:] and not word.startswith("--") and position + 1 < len(rest):
+            return rest[position + 1]
+    return None
+
+
 def decide(payload, config: dict) -> Optional[str]:
     """Why this tool call is refused, or None to allow it. Never raises on odd input."""
     if not isinstance(payload, dict) or not isinstance(payload.get("tool_input"), dict):
@@ -95,13 +322,17 @@ def decide(payload, config: dict) -> Optional[str]:
         command = tool_input.get("command")
         if not isinstance(command, str):
             return None
+        try:
+            segments = split_command(command)
+        except Unparseable:
+            return None
         cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
         background = tool_input.get("run_in_background") is True
         return (
-            _hand_written_stamp(command)
-            or _direct_slow_command(command, config)
-            or (None if background else _waiting_with_sleep(command, config))
-            or _cat_of_big_file(command, cwd, config)
+            _hand_written_stamp(segments)
+            or _direct_slow_command(segments, config)
+            or (None if background else _waiting_with_sleep(segments, config))
+            or _cat_of_big_file(segments, cwd, config)
         )
     return None
 
@@ -123,48 +354,54 @@ def _too_big(file: Path, config: dict) -> Optional[str]:
     return READ_MESSAGE.format(name=file.name, kb=size // 1000)
 
 
-def _hand_written_stamp(command: str) -> Optional[str]:
-    if STAMP_DIR_NAME in command and STAMP_WRITER.search(command):
-        return STAMP_MESSAGE
+def _hand_written_stamp(segments: List[Segment]) -> Optional[str]:
+    """A command that names a stamp path (in its text or its heredoc) and can write it: a writing
+    command, or an output redirection into the stamp folder. `ls` or `gh … --body "…"` only mention it."""
+    for segment in segments:
+        if STAMP_DIR_NAME not in segment.text and STAMP_DIR_NAME not in segment.heredoc:
+            continue
+        if segment.command() in STAMP_WRITERS or any(STAMP_DIR_NAME in t for t in segment.writes_to()):
+            return STAMP_MESSAGE
     return None
 
 
-def _direct_slow_command(command: str, config: dict) -> Optional[str]:
+def _direct_slow_command(segments: List[Segment], config: dict) -> Optional[str]:
+    """A segment whose shape (quoted text emptied) matches a `runner_only` pattern."""
     patterns = config["runner_only"]
-    if not patterns:
-        return None
-    for match in SEGMENT.finditer(command):
-        segment = match.group(1)
-        if RUNNER_CALL.search(segment):
+    for segment in segments:
+        if RUNNER_CALL.search(segment.shape):
             continue
-        if any(re.search(pattern, segment) for pattern in patterns):
+        if any(re.search(pattern, segment.shape) for pattern in patterns):
             return RUNNER_MESSAGE
     return None
 
 
-def _waiting_with_sleep(command: str, config: dict) -> Optional[str]:
-    for match in SLEEP.finditer(command):
-        seconds = float(match.group(1)) * SLEEP_UNIT_SECONDS[match.group(2)]
+def _waiting_with_sleep(segments: List[Segment], config: dict) -> Optional[str]:
+    for segment in segments:
+        index = segment.command_index()
+        if index is None or segment.command() != "sleep" or index + 1 >= len(segment.words):
+            continue
+        duration = SLEEP_DURATION.match(segment.words[index + 1])
+        if not duration:
+            continue
+        seconds = float(duration.group(1)) * SLEEP_UNIT_SECONDS[duration.group(2)]
         if seconds >= config["min_refused_sleep_seconds"]:
             return SLEEP_MESSAGE
     return None
 
 
-def _cat_of_big_file(command: str, cwd: Optional[str], config: dict) -> Optional[str]:
+def _cat_of_big_file(segments: List[Segment], cwd: Optional[str], config: dict) -> Optional[str]:
     """A `cat` that prints a big file into the context. `cd` in the same command moves the base for
-    relative paths; a pipe or a stdout redirection means the file is not printed whole."""
+    relative paths; a pipe, a stdout redirection or an input redirection means no file is printed whole."""
     base = Path(cwd) if cwd else Path.cwd()
-    for segment in SEGMENT_SPLIT.split(command):
-        try:
-            words = shlex.split(segment)
-        except ValueError:
-            continue
+    for segment in segments:
+        words = segment.words
         if len(words) == 2 and words[0] == "cd":
             base = base / Path(words[1]).expanduser()
             continue
-        if not words or words[0] != "cat" or "|" in segment:
+        if not words or words[0] != "cat" or not segment.prints_stdout():
             continue
-        if any(w.startswith(">") or w.startswith("1>") or w.startswith("<") for w in words[1:]):
+        if any(operator.lstrip("0123456789").startswith("<") for operator, _ in segment.redirects):
             continue
         for word in words[1:]:
             if not word.startswith("-"):

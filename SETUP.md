@@ -361,7 +361,8 @@ Everything else in the constitution is universal — keep it.
      - `hang_marker`: text in the output that means a run has hung (the runner kills it and reruns), or
        `""`.
    - **`tools/agent/guard.json` `runner_only`:** regexes for slow test commands that agents must run
-     through the runner, e.g. `"\\bpytest\\b"` or `"\\bnpm (run )?test\\b"`. Ask the user: "Which
+     through the runner, anchored to the start of a command so a `grep` that names one is allowed,
+     e.g. `"^\\s*(?:\\w+=\\S*\\s+)*pytest\\b"` or `"^\\s*npm (run )?test\\b"`. Ask the user: "Which
      test commands take more than a few seconds?" Leave it empty to enforce only the read, `cat`,
      `sleep` and stamp rules.
    - Keep the agent tools' tests in the pre-push hooks.

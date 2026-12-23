@@ -101,6 +101,39 @@ class RunnerRuleTest(unittest.TestCase):
     def test_an_empty_pattern_list_blocks_nothing(self):
         self.assert_allowed("pytest -q", config=dict(CONFIG, runner_only=[]))
 
+    def test_text_inside_quotes_neither_splits_a_segment_nor_counts_as_a_command(self):
+        self.assert_allowed('grep -n "App:\\|pytest --cov" README.md')
+        self.assert_allowed("grep -n 'x|pytest' notes.md")
+        self.assert_allowed("sed -i '' 's/run it/a \\&\\& pytest -q/' README.md")
+        self.assert_allowed('git commit -m "fix: the runner; now pytest passes"')
+        self.assert_allowed('gh issue comment 7 --body "it refused ls & pytest -q"')
+
+    def test_heredoc_bodies_are_text_not_commands(self):
+        self.assert_allowed("cat > notes.md <<'EOF'\nrun pytest -q\nthen ./gradlew check\nEOF")
+        self.assert_allowed("gh issue create --body-file - <<EOF\n- a | pytest -q && b\nEOF\necho done")
+        self.assert_allowed("cat <<-EOF > a.md\n\tpytest\n\tEOF\ncat <<B > b.md\nEOF\npytest\nB")
+
+    def test_real_runs_are_still_refused_whatever_wraps_them(self):
+        self.assert_refused('FOO="a b" pytest -q')
+        self.assert_refused("(cd /w && pytest)")
+        self.assert_refused('bash -c "cd /w && pytest -q"')
+        self.assert_refused("sh -ec 'pytest'")
+        self.assert_refused('eval "pytest -q"')
+        self.assert_refused("echo 'a|b' | pytest")
+        self.assert_refused("cat > notes.md <<'EOF'\nnot run\nEOF\npytest -q")
+        self.assert_refused("cat <<A <<B\nEOF\nA\npytest\nB\npytest")
+
+    def test_anchored_patterns_allow_mentions_and_still_catch_wrapped_runs(self):
+        config = dict(CONFIG, runner_only=[r"^\s*(?:\w+=\S*\s+)*pytest\b"])
+        self.assert_allowed('grep -n "x\\|pytest" README.md', config=config)
+        self.assert_allowed("echo 'pytest -q' && ls", config=config)
+        self.assertIsNotNone(guard.decide(bash("cd /w && pytest -q"), config))
+        self.assertIsNotNone(guard.decide(bash('bash -c "cd /w && pytest -q"'), config))
+
+    def test_a_command_it_cannot_parse_fails_open(self):
+        self.assert_allowed('pytest "unterminated')
+        self.assert_allowed("pytest 'unterminated")
+
 
 class SleepRuleTest(unittest.TestCase):
     def test_refuses_waiting_with_sleep_and_names_the_runner_wait(self):
@@ -115,6 +148,11 @@ class SleepRuleTest(unittest.TestCase):
         self.assertIsNone(guard.decide(bash("sleep 4"), CONFIG))
         self.assertIsNone(guard.decide(bash("sleep 60", background=True), CONFIG))
         self.assertIsNone(guard.decide(bash("grep -n 'sleep 30' x.sh"), CONFIG))
+
+    def test_a_sleep_in_quotes_or_a_heredoc_is_text(self):
+        self.assertIsNone(guard.decide(bash('echo "wait; sleep 30"'), CONFIG))
+        self.assertIsNone(guard.decide(bash("cat > poll.sh <<'EOF'\nsleep 30\nEOF"), CONFIG))
+        self.assertIsNotNone(guard.decide(bash("cat > poll.sh <<'EOF'\nx\nEOF\nsleep 30"), CONFIG))
 
     def test_the_threshold_is_configurable(self):
         self.assertIsNone(guard.decide(bash("sleep 30"), dict(CONFIG, min_refused_sleep_seconds=60)))
@@ -144,8 +182,15 @@ class CatRuleTest(unittest.TestCase):
 
     def test_allows_small_piped_or_redirected_files_and_heredocs(self):
         for command in ("cat small.md", "cat docs/big.md | grep -n x", "cat docs/big.md > /tmp/c.md",
-                        "cat > notes.md <<'EOF'\nhi\nEOF", "cat missing.md"):
+                        "cat > notes.md <<'EOF'\nhi\nEOF", "cat missing.md", "cat docs/big.md|head -5",
+                        "cat < docs/big.md >> /tmp/c.md", "echo 'cat docs/big.md'"):
             self.assertIsNone(self.decide(command), command)
+
+    def test_refuses_cat_of_a_big_file_after_quoted_text_or_with_stderr_redirected(self):
+        for command in ('echo "a; b" ; cat docs/big.md', 'cat "docs/big.md" 2>/dev/null'):
+            reason = self.decide(command)
+            self.assertIsNotNone(reason, command)
+            self.assertIn("big.md", reason)
 
 
 class StampRuleTest(unittest.TestCase):
@@ -155,8 +200,25 @@ class StampRuleTest(unittest.TestCase):
             self.assertIsNotNone(reason, command)
             self.assertIn("stamp", reason)
 
+    def test_refuses_stamp_writes_however_they_are_wrapped(self):
+        for command in ('cp a "/tmp/agent-runs/check-passed/abc"',
+                        'bash -c "cd /w && touch /tmp/agent-runs/check-passed/abc"',
+                        "cat > /tmp/agent-runs/check-passed/abc <<'EOF'\nok\nEOF",
+                        "python3 - <<'EOF'\nopen('/tmp/agent-runs/check-passed/abc', 'w')\nEOF",
+                        "printf ok >> /tmp/agent-runs/check-passed/abc"):
+            reason = guard.decide(bash(command), CONFIG)
+            self.assertIsNotNone(reason, command)
+            self.assertIn("stamp", reason)
+
     def test_allows_looking_at_the_stamps(self):
         self.assertIsNone(guard.decide(bash("ls /tmp/agent-runs/check-passed/"), CONFIG))
+        self.assertIsNone(guard.decide(bash("ls /tmp/agent-runs/check-passed 2>/dev/null"), CONFIG))
+
+    def test_allows_text_that_only_mentions_writing_a_stamp(self):
+        for command in ('gh issue comment 7 --body "it refused touch check-passed/x > y"',
+                        "cat > notes.md <<'EOF'\ntouch /tmp/agent-runs/check-passed/abc\nEOF",
+                        "grep -rn check-passed tools/ > /tmp/hits.txt"):
+            self.assertIsNone(guard.decide(bash(command), CONFIG), command)
 
 
 class ConfigTest(unittest.TestCase):

@@ -12,7 +12,15 @@ of big files, waiting by polling), turn multi-call routines into one call, and m
   - a slow test command (a `runner_only` pattern) run directly, in the foreground or the background; a
     command that invokes `runner.py` is allowed, though its arguments name the test command;
   - a foreground `sleep` of `min_refused_sleep_seconds` (5) or more;
-  - a Bash command that writes into a `check-passed` stamp directory.
+  - a Bash command that writes into a `check-passed` stamp directory (a writing command, or a
+    redirection into it); `ls`, `grep` or a `gh … --body` that only names it is allowed.
+
+  The Bash rules look at each simple command of the line. The splitter doesn't split inside quotes,
+  treats heredoc bodies as text, and also splits the script of `bash -c`, `sh -c` and `eval`, so a
+  `grep`, `sed`, commit message or issue body that only *mentions* a test run or a `sleep` is allowed.
+  `runner_only` patterns are matched against each command with its quoted text emptied
+  (`grep -n "pytest" x` is seen as `grep -n "" x`). It is not a full shell parser: on a line it can't
+  read (an unclosed quote), every Bash rule allows the call.
 
   Exit code 2 blocks the call and shows the reason to the agent. It is a usage guard, not a security
   control: bad input or a broken config **fails open**.
@@ -65,7 +73,7 @@ command lines above. `guard.json`:
 |---|---|
 | `max_whole_read_bytes` | Biggest text file that may be read whole. |
 | `exempt_suffixes` | Suffixes that may always be read whole (images, PDFs). |
-| `runner_only` | Regexes (Python `re.search`) for slow test commands that must go through `runner.py`. |
+| `runner_only` | Regexes (Python `re.search`) for slow test commands that must go through `runner.py`, matched against each simple command with its quoted text emptied. Anchor them to the start of the command so an unquoted mention (`grep -n pytest x`) is allowed too. |
 | `min_refused_sleep_seconds` | Shortest `sleep` refused as a wait. |
 
 `runner.json`:
@@ -84,7 +92,8 @@ attempt, `<tag>.out` and `<tag>.done` per job, mutation specs, and the `check-pa
 
 ## Configuration
 `guard.json` and `runner.json`: static values, so checked-in files that SETUP.md fills. `runner_only`
-examples: `"\\bpytest\\b"`, `"\\bnpm (run )?test\\b"`, `"\\bcargo test\\b"`. Environment:
+examples, anchored to the start of a command: `"^\\s*(?:\\w+=\\S*\\s+)*(?:uv run\\s+)?pytest\\b"`,
+`"^\\s*npm (run )?test\\b"`, `"^\\s*cargo test\\b"`. Environment:
 `AGENT_LOG_DIR`, `AGENT_RUNNER_CONFIG` (another `runner.json`), `AGENT_POLL_SECONDS` (5) and
 `AGENT_HANG_PAUSE_SECONDS` (10).
 
