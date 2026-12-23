@@ -12,10 +12,29 @@ of big files, waiting by polling), turn multi-call routines into one call, and m
   - a slow test command (a `runner_only` pattern) run directly, in the foreground or the background; a
     command that invokes `runner.py` is allowed, though its arguments name the test command;
   - a foreground `sleep` of `min_refused_sleep_seconds` (5) or more;
-  - a Bash command that writes into a `check-passed` stamp directory.
+  - a Bash command that can write a `check-passed` stamp: one that names a stamp path and has a writing
+    program among its words (`touch`, `cp`, `tee`, `python3`, a shell…, also behind `timeout` or
+    `find -exec`) or a redirection into it, or any write after a `cd` or assignment that names the
+    folder. `ls`, `grep` or a `gh … --body` that only names it is allowed.
+
+  The Bash rules look at each simple command of the line. The splitter doesn't split inside quotes
+  (`'…'`, `"…"`, `$'…'`) or comments, and keeps heredoc bodies as text. It also splits every script
+  the line runs from a string: a `bash -c` / `sh -c` / `eval` argument (past shell options and
+  wrappers such as `timeout 600` or `xargs -n 1`), a heredoc, here-string or `echo` fed to a bare
+  shell, and a `$(…)` or backquoted substitution, quoted or not. So a `grep`, `sed`, commit message or
+  issue body that only *mentions* a test run or a `sleep` is allowed, and a wrapped run is still
+  refused. `runner_only` patterns are matched against each command with its quoted text emptied
+  (`grep -n "pytest" x` is seen as `grep -n "" x`), and again from its command name on, past keywords
+  and wrappers (`time pytest`, `do pytest`).
+
+  It is not a full shell parser. Known gaps, accepted for a usage guard: a script file
+  (`bash x.sh`, `cat x.sh | bash`), a script that is itself a substitution's output
+  (`bash -c "$(cat <<EOF …)"`), a `$(…)` inside a heredoc whose delimiter is unquoted, a program that
+  starts a test run itself (`python -c "subprocess…"`), and a stamp path the line doesn't show. On a line it can't read (an
+  unclosed quote), every Bash rule allows the call.
 
   Exit code 2 blocks the call and shows the reason to the agent. It is a usage guard, not a security
-  control: bad input or a broken config **fails open**.
+  control: bad input, a broken config or a bug in the guard **fails open**.
 - `runner.py`: runs test commands for agents.
   - `start <worktree> <tag> [--wait S] -- <command…>` runs the command detached (it outlives the tool
     call), waits up to 540 s, and prints a summary. Exit 124 means still running; `wait <tag>
@@ -65,7 +84,7 @@ command lines above. `guard.json`:
 |---|---|
 | `max_whole_read_bytes` | Biggest text file that may be read whole. |
 | `exempt_suffixes` | Suffixes that may always be read whole (images, PDFs). |
-| `runner_only` | Regexes (Python `re.search`) for slow test commands that must go through `runner.py`. |
+| `runner_only` | Regexes (Python `re.search`) for slow test commands that must go through `runner.py`, matched against each simple command with its quoted text emptied. Anchor them to the start of the command so an unquoted mention (`grep -n pytest x`) is allowed too. |
 | `min_refused_sleep_seconds` | Shortest `sleep` refused as a wait. |
 
 `runner.json`:
@@ -84,7 +103,8 @@ attempt, `<tag>.out` and `<tag>.done` per job, mutation specs, and the `check-pa
 
 ## Configuration
 `guard.json` and `runner.json`: static values, so checked-in files that SETUP.md fills. `runner_only`
-examples: `"\\bpytest\\b"`, `"\\bnpm (run )?test\\b"`, `"\\bcargo test\\b"`. Environment:
+examples, anchored to the start of a command: `"^\\s*(?:\\w+=\\S*\\s+)*(?:uv run\\s+)?pytest\\b"`,
+`"^\\s*npm (run )?test\\b"`, `"^\\s*cargo test\\b"`. Environment:
 `AGENT_LOG_DIR`, `AGENT_RUNNER_CONFIG` (another `runner.json`), `AGENT_POLL_SECONDS` (5) and
 `AGENT_HANG_PAUSE_SECONDS` (10).
 
