@@ -17,6 +17,9 @@ CONFIG = {
     "min_refused_sleep_seconds": 5,
 }
 
+ANCHORED = dict(CONFIG, runner_only=[r"^\s*(?:\w+=\S*\s+)*pytest\b", r"^\s*(?:fvm\s+)?flutter\s+test\b"])
+"""Patterns anchored to the start of a command, as SETUP.md advises: only a correct split catches a run."""
+
 
 def read(path, **extra):
     return {"tool_name": "Read", "tool_input": dict({"file_path": str(path)}, **extra)}
@@ -66,8 +69,8 @@ class ReadRuleTest(unittest.TestCase):
 
 
 class RunnerRuleTest(unittest.TestCase):
-    def assert_refused(self, command, background=None):
-        reason = guard.decide(bash(command, background), CONFIG)
+    def assert_refused(self, command, background=None, config=CONFIG):
+        reason = guard.decide(bash(command, background), config)
         self.assertIsNotNone(reason, command)
         self.assertIn("runner.py start", reason)
         self.assertIn("timeout", reason)
@@ -114,14 +117,38 @@ class RunnerRuleTest(unittest.TestCase):
         self.assert_allowed("cat <<-EOF > a.md\n\tpytest\n\tEOF\ncat <<B > b.md\nEOF\npytest\nB")
 
     def test_real_runs_are_still_refused_whatever_wraps_them(self):
-        self.assert_refused('FOO="a b" pytest -q')
-        self.assert_refused("(cd /w && pytest)")
-        self.assert_refused('bash -c "cd /w && pytest -q"')
-        self.assert_refused("sh -ec 'pytest'")
-        self.assert_refused('eval "pytest -q"')
-        self.assert_refused("echo 'a|b' | pytest")
-        self.assert_refused("cat > notes.md <<'EOF'\nnot run\nEOF\npytest -q")
-        self.assert_refused("cat <<A <<B\nEOF\nA\npytest\nB\npytest")
+        for command in ('FOO="a b" pytest -q', "(cd /w && pytest)", "(pytest)", 'bash -c "cd /w && pytest -q"',
+                        "sh -ec 'pytest'", 'eval "pytest -q"', "echo 'a|b' | pytest", "cd /w && \\\npytest -q",
+                        "echo a#b; pytest", "echo x && time pytest", "timeout 600 pytest", "nice -n 10 pytest",
+                        "for f in a; do pytest; done", "{ pytest; }", 'x="$(cd /w && pytest)"',
+                        "echo `pytest -q`", 'echo "`pytest -q`"', "echo $'it\\'s' && pytest",
+                        "cat > notes.md <<'EOF'\nnot run\nEOF\npytest -q", "cat <<A <<B\nEOF\nA\npytest\nB\npytest"):
+            self.assert_refused(command, config=ANCHORED)
+
+    def test_a_script_fed_to_a_shell_on_stdin_is_a_run(self):
+        for command in ("bash <<'EOF'\ncd /w && flutter test\nEOF", "bash -s an-arg <<'EOF'\npytest\nEOF",
+                        "cat <<'EOF' | bash\npytest -q\nEOF", 'echo "cd /w && pytest" | bash',
+                        'bash <<< "cd /w && pytest"', "cat <<< 'pytest' | sh"):
+            self.assert_refused(command, config=ANCHORED)
+
+    def test_shell_options_and_wrappers_do_not_hide_a_c_script(self):
+        for command in ("bash -o pipefail -c 'cd /w && pytest | tail -5'", "bash -euo pipefail -c 'pytest'",
+                        "bash --rcfile x -c 'pytest'", "timeout 600 bash -c 'pytest'", "xargs -n 1 bash -c 'pytest'",
+                        "sudo -u me bash -c 'pytest'", "env -u X bash -c 'pytest'", "bash -c -e 'pytest'"):
+            self.assert_refused(command, config=ANCHORED)
+
+    def test_comments_and_escaped_quotes_are_text(self):
+        for command in ("ls  # then; pytest -q", 'echo "say \\"hi; pytest\\""', "echo 'it''s; pytest'",
+                        'echo "\\$(pytest -q)"', "bash tools/x.sh <<'EOF'\npytest\nEOF"):
+            self.assert_allowed(command, config=ANCHORED)
+        self.assert_refused('echo "a \\` b"; pytest', config=ANCHORED)
+
+    def test_allows_the_runner_with_a_bash_c_command(self):
+        self.assert_allowed('python3 -I tools/agent/runner.py start . t1 -- bash -c "cd app && flutter test x"',
+                            config=ANCHORED)
+
+    def test_a_null_pattern_list_blocks_nothing(self):
+        self.assert_allowed("pytest -q", config=dict(CONFIG, runner_only=None))
 
     def test_anchored_patterns_allow_mentions_and_still_catch_wrapped_runs(self):
         config = dict(CONFIG, runner_only=[r"^\s*(?:\w+=\S*\s+)*pytest\b"])
@@ -153,6 +180,10 @@ class SleepRuleTest(unittest.TestCase):
         self.assertIsNone(guard.decide(bash('echo "wait; sleep 30"'), CONFIG))
         self.assertIsNone(guard.decide(bash("cat > poll.sh <<'EOF'\nsleep 30\nEOF"), CONFIG))
         self.assertIsNotNone(guard.decide(bash("cat > poll.sh <<'EOF'\nx\nEOF\nsleep 30"), CONFIG))
+
+    def test_refuses_a_sleep_behind_a_wrapper_a_substitution_or_a_shell(self):
+        for command in ("timeout 60 sleep 30", "diff <(sleep 30) b", "bash <<'EOF'\nsleep 30\nEOF"):
+            self.assertIsNotNone(guard.decide(bash(command), CONFIG), command)
 
     def test_the_threshold_is_configurable(self):
         self.assertIsNone(guard.decide(bash("sleep 30"), dict(CONFIG, min_refused_sleep_seconds=60)))
@@ -187,10 +218,15 @@ class CatRuleTest(unittest.TestCase):
             self.assertIsNone(self.decide(command), command)
 
     def test_refuses_cat_of_a_big_file_after_quoted_text_or_with_stderr_redirected(self):
-        for command in ('echo "a; b" ; cat docs/big.md', 'cat "docs/big.md" 2>/dev/null'):
+        for command in ('echo "a; b" ; cat docs/big.md', 'cat "docs/big.md" 2>/dev/null', "cat < docs/big.md",
+                        "cat docs/big.md < /dev/null", "cat docs/big.md 1>&2"):
             reason = self.decide(command)
             self.assertIsNotNone(reason, command)
             self.assertIn("big.md", reason)
+
+    def test_a_heredoc_cat_and_an_unknown_home_directory_are_allowed(self):
+        for command in ("cat <<EOF\nx\nEOF", "cd ~no_such_user_zz && cat big.md"):
+            self.assertIsNone(self.decide(command), command)
 
 
 class StampRuleTest(unittest.TestCase):
@@ -205,14 +241,24 @@ class StampRuleTest(unittest.TestCase):
                         'bash -c "cd /w && touch /tmp/agent-runs/check-passed/abc"',
                         "cat > /tmp/agent-runs/check-passed/abc <<'EOF'\nok\nEOF",
                         "python3 - <<'EOF'\nopen('/tmp/agent-runs/check-passed/abc', 'w')\nEOF",
-                        "printf ok >> /tmp/agent-runs/check-passed/abc"):
+                        "printf ok >> /tmp/agent-runs/check-passed/abc",
+                        "echo ok >& /tmp/agent-runs/check-passed/abc",
+                        "timeout 5 touch /tmp/agent-runs/check-passed/abc",
+                        "echo ok | timeout 5 tee /tmp/agent-runs/check-passed/abc",
+                        "uv run python -c \"open('/tmp/agent-runs/check-passed/abc', 'w')\"",
+                        "bash tools/stamp.sh /tmp/agent-runs/check-passed/abc",
+                        "find /tmp/agent-runs/check-passed -exec touch {} +",
+                        "cd /tmp/agent-runs/check-passed && echo ok > abc",
+                        "D=/tmp/agent-runs/check-passed; touch $D/abc"):
             reason = guard.decide(bash(command), CONFIG)
             self.assertIsNotNone(reason, command)
             self.assertIn("stamp", reason)
 
     def test_allows_looking_at_the_stamps(self):
-        self.assertIsNone(guard.decide(bash("ls /tmp/agent-runs/check-passed/"), CONFIG))
-        self.assertIsNone(guard.decide(bash("ls /tmp/agent-runs/check-passed 2>/dev/null"), CONFIG))
+        for command in ("ls /tmp/agent-runs/check-passed/", "ls /tmp/agent-runs/check-passed 2>/dev/null",
+                        "ls /tmp/agent-runs/check-passed 2>&1", "ls /tmp/agent-runs/check-passed > /tmp/list.txt",
+                        "cd /tmp/agent-runs/check-passed && ls 2>&1"):
+            self.assertIsNone(guard.decide(bash(command), CONFIG), command)
 
     def test_allows_text_that_only_mentions_writing_a_stamp(self):
         for command in ('gh issue comment 7 --body "it refused touch check-passed/x > y"',
@@ -262,6 +308,11 @@ class MainTest(unittest.TestCase):
 
     def test_unreadable_input_fails_open(self):
         self.assertEqual((0, ""), self.run_main("not json"))
+
+    def test_an_error_inside_the_guard_fails_open_quietly(self):
+        err = io.StringIO()
+        code = guard.main(io.StringIO(json.dumps(read("x.md"))), err, dict(CONFIG, exempt_suffixes=None))
+        self.assertEqual((0, ""), (code, err.getvalue()))
 
 
 if __name__ == "__main__":
