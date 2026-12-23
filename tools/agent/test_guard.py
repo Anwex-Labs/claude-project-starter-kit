@@ -122,18 +122,36 @@ class RunnerRuleTest(unittest.TestCase):
                         "echo a#b; pytest", "echo x && time pytest", "timeout 600 pytest", "nice -n 10 pytest",
                         "for f in a; do pytest; done", "{ pytest; }", 'x="$(cd /w && pytest)"',
                         "echo `pytest -q`", 'echo "`pytest -q`"', "echo $'it\\'s' && pytest",
+                        'x="$( (cd /w) && pytest)"', "env - pytest",
+                        "git commit -m \"$(cat <<'EOF'\nfix: x (see #7\nEOF\n)\" && pytest",
+                        "gh pr create --body \"$(cat <<-'EOF'\n\t1) x\n\tEOF\n)\" && pytest",
+                        "x=\"$(echo ')' && pytest)\"", "x=\"$(echo \\) && pytest)\"",
+                        "x=\"$(echo \"a\\\")\" && pytest)\"",
                         "cat > notes.md <<'EOF'\nnot run\nEOF\npytest -q", "cat <<A <<B\nEOF\nA\npytest\nB\npytest"):
             self.assert_refused(command, config=ANCHORED)
 
     def test_a_script_fed_to_a_shell_on_stdin_is_a_run(self):
         for command in ("bash <<'EOF'\ncd /w && flutter test\nEOF", "bash -s an-arg <<'EOF'\npytest\nEOF",
                         "cat <<'EOF' | bash\npytest -q\nEOF", 'echo "cd /w && pytest" | bash',
-                        'bash <<< "cd /w && pytest"', "cat <<< 'pytest' | sh"):
+                        'bash <<< "cd /w && pytest"', "cat <<< 'pytest' | sh", "cat <<'EOF' |& bash\npytest\nEOF",
+                        "printf 'cd /w && pytest' | sh"):
             self.assert_refused(command, config=ANCHORED)
+
+    def test_a_shell_that_runs_a_script_file_or_is_only_an_argument_reads_no_script(self):
+        for command in ("echo bash <<'EOF'\npytest\nEOF", "bash --posix tools/x.sh <<'EOF'\npytest\nEOF",
+                        "bash -- -c 'pytest'", "command -v pytest", "command -V flutter"):
+            self.assert_allowed(command, config=ANCHORED)
+
+    def test_a_commit_or_pr_body_in_a_quoted_heredoc_substitution_is_text(self):
+        for body in ("1) The guard reads quotes.\n2) `flutter test --coverage` still goes through the runner.",
+                     "a) run `pytest -q`", "Done :) and `sleep 30` is refused now.", "it's (still) \"fine\""):
+            command = "gh pr create --body \"$(cat <<'EOF'\n" + body + "\nEOF\n)\""
+            self.assertIsNone(guard.decide(bash(command), ANCHORED), command)
 
     def test_shell_options_and_wrappers_do_not_hide_a_c_script(self):
         for command in ("bash -o pipefail -c 'cd /w && pytest | tail -5'", "bash -euo pipefail -c 'pytest'",
-                        "bash --rcfile x -c 'pytest'", "timeout 600 bash -c 'pytest'", "xargs -n 1 bash -c 'pytest'",
+                        "bash --rcfile x -c 'pytest'", "bash -O extglob -c 'pytest'",
+                        "timeout 600 bash -c 'pytest'", "xargs -n 1 bash -c 'pytest'",
                         "sudo -u me bash -c 'pytest'", "env -u X bash -c 'pytest'", "bash -c -e 'pytest'"):
             self.assert_refused(command, config=ANCHORED)
 
@@ -224,9 +242,13 @@ class CatRuleTest(unittest.TestCase):
             self.assertIsNotNone(reason, command)
             self.assertIn("big.md", reason)
 
-    def test_a_heredoc_cat_and_an_unknown_home_directory_are_allowed(self):
-        for command in ("cat <<EOF\nx\nEOF", "cd ~no_such_user_zz && cat big.md"):
-            self.assertIsNone(self.decide(command), command)
+    def test_a_heredoc_cat_is_allowed(self):
+        self.assertIsNone(self.decide("cat <<EOF\nx\nEOF"))
+
+    def test_an_unknown_home_directory_is_taken_as_a_plain_folder_name(self):
+        (self.root / "~no_such_user_zz").mkdir()
+        (self.root / "~no_such_user_zz" / "big.md").write_bytes(b"x" * 1001)
+        self.assertIn("big.md", self.decide("cd ~no_such_user_zz && cat big.md"))
 
 
 class StampRuleTest(unittest.TestCase):
@@ -249,7 +271,10 @@ class StampRuleTest(unittest.TestCase):
                         "bash tools/stamp.sh /tmp/agent-runs/check-passed/abc",
                         "find /tmp/agent-runs/check-passed -exec touch {} +",
                         "cd /tmp/agent-runs/check-passed && echo ok > abc",
-                        "D=/tmp/agent-runs/check-passed; touch $D/abc"):
+                        "D=/tmp/agent-runs/check-passed; touch $D/abc",
+                        "export D=/tmp/agent-runs/check-passed; echo ok > $D/abc",
+                        "node -e \"require('fs').writeFileSync('/tmp/agent-runs/check-passed/abc', '')\"",
+                        "ruby -e \"File.write('/tmp/agent-runs/check-passed/abc', '')\""):
             reason = guard.decide(bash(command), CONFIG)
             self.assertIsNotNone(reason, command)
             self.assertIn("stamp", reason)
@@ -257,7 +282,8 @@ class StampRuleTest(unittest.TestCase):
     def test_allows_looking_at_the_stamps(self):
         for command in ("ls /tmp/agent-runs/check-passed/", "ls /tmp/agent-runs/check-passed 2>/dev/null",
                         "ls /tmp/agent-runs/check-passed 2>&1", "ls /tmp/agent-runs/check-passed > /tmp/list.txt",
-                        "cd /tmp/agent-runs/check-passed && ls 2>&1"):
+                        "cd /tmp/agent-runs/check-passed && ls 2>&1", "cd /tmp/agent-runs/check-passed && ls >&-",
+                        'grep -n "touch" /tmp/agent-runs/check-passed/abc', "cp a b  # not the check-passed folder"):
             self.assertIsNone(guard.decide(bash(command), CONFIG), command)
 
     def test_allows_text_that_only_mentions_writing_a_stamp(self):

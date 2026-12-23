@@ -28,8 +28,9 @@ of big files, waiting by polling), turn multi-call routines into one call, and m
   and wrappers (`time pytest`, `do pytest`).
 
   It is not a full shell parser. Known gaps, accepted for a usage guard: a script file
-  (`bash x.sh`, `cat x.sh | bash`), a program that starts a test run itself
-  (`python -c "subprocess…"`), and a stamp path the line doesn't show. On a line it can't read (an
+  (`bash x.sh`, `cat x.sh | bash`), a script that is itself a substitution's output
+  (`bash -c "$(cat <<EOF …)"`), a `$(…)` inside a heredoc whose delimiter is unquoted, a program that
+  starts a test run itself (`python -c "subprocess…"`), and a stamp path the line doesn't show. On a line it can't read (an
   unclosed quote), every Bash rule allows the call.
 
   Exit code 2 blocks the call and shows the reason to the agent. It is a usage guard, not a security

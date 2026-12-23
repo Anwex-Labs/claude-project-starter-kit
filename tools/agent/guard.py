@@ -23,8 +23,9 @@ here-string or `echo` piped into a bare shell, and a `$(…)` or backquoted subs
 Other quoted text and heredocs only *mention* a command, so the runner and sleep rules ignore them.
 
 It is not a full shell parser. Known gaps, accepted for a usage guard: a script file (`bash x.sh`,
-`cat x.sh | bash`), a program that starts a test run itself (`python -c "subprocess…"`), and a stamp
-path built where the line doesn't show it. On a line it can't read (an unclosed quote) every Bash rule
+`cat x.sh | bash`), a script that is itself the output of a substitution (`bash -c "$(cat <<EOF …)"`),
+a `$(…)` that an unquoted-delimiter heredoc body expands, a program that starts a test run itself
+(`python -c "subprocess…"`), and a stamp path built where the line doesn't show it. On a line it can't read (an unclosed quote) every Bash rule
 allows the call.
 
 Configuration is `guard.json` beside this file (SETUP.md fills `runner_only` per project). Wiring:
@@ -55,6 +56,9 @@ SEPARATORS = ("&&", "||", "|&", ";;", ";", "&", "|", "(", ")", "\n")
 
 REDIRECT = re.compile(r"(?:\d+|&)?(?:>>|>&|>\||<<<|<<-|<<|<>|<&|>|<)")
 """A redirection operator with its optional file descriptor (`2>`, `&>>`, `<<-`)."""
+
+HEREDOC_START = re.compile(r"<<(?!<)(-?)[ \t]*\\?(['\"]?)([^\s'\"<>;&|()]+)\2")
+"""A heredoc operator and its delimiter (`<<'EOF'`, `<<-EOF`), as found inside a `$(…)`."""
 
 QUOTE_ESCAPES_IN_DOUBLE = '"\\$`\n'
 SHELLS = {"bash", "sh", "zsh", "dash"}
@@ -154,13 +158,12 @@ class Segment:
             word = self.words[index]
             if ASSIGNMENT.match(word) or word in KEYWORDS:
                 index += 1
+            elif word == "command" and self.words[index + 1:index + 2] in (["-v"], ["-V"]):
+                return None  # `command -v pytest` looks a program up; it runs nothing
             elif word in WRAPPERS:
                 options_with_value, plain_arguments = WRAPPERS[word]
                 index += 1
-                while index < len(self.words) and self.words[index].startswith("-") and self.words[index] != "-":
-                    if self.words[index] == "--":
-                        index += 1
-                        break
+                while index < len(self.words) and self.words[index].startswith("-"):  # `env -` too
                     index += 2 if self.words[index] in options_with_value else 1
                 index += plain_arguments
             else:
@@ -308,11 +311,33 @@ class _Scanner:
         return j + 1
 
     def _paren_end(self, opening: int) -> int:
-        depth = 0
-        for j in range(opening, len(self.command)):
-            depth += {"(": 1, ")": -1}.get(self.command[j], 0)
-            if depth == 0:
-                return j
+        """The index of the `)` that closes the `(` at `opening`, past quotes and heredoc bodies inside
+        (`"$(cat <<'EOF' … 1) … EOF )"`, the usual way to pass a commit or PR body)."""
+        command, depth, j = self.command, 0, opening
+        heredocs: List[Tuple[str, bool]] = []
+        while j < len(command):
+            char = command[j]
+            heredoc = HEREDOC_START.match(command, j) if char == "<" else None
+            if char == "\\":
+                j += 2
+            elif char in "'\"":
+                end = _quote_end(command, j)
+                if end == -1:
+                    raise Unparseable("unclosed quote in $(")
+                j = end + 1
+            elif heredoc:
+                heredocs.append((heredoc.group(3), heredoc.group(1) == "-"))
+                j = heredoc.end()
+            elif char == "\n" and heredocs:
+                j += 1
+                for delimiter, strip_tabs in heredocs:
+                    _, j = _heredoc_body(command, j, delimiter, strip_tabs)
+                heredocs = []
+            else:
+                depth += {"(": 1, ")": -1}.get(char, 0)
+                if depth == 0:
+                    return j
+                j += 1
         raise Unparseable("unclosed $(")
 
     def _backquote_end(self, opening: int) -> int:
@@ -355,19 +380,36 @@ class _Scanner:
     def _read_heredoc_bodies(self, i: int) -> int:
         """Skips the bodies of the heredocs opened on the line just ended, giving each to its segment, and
         returns where the next command starts. A body with no closing line runs to the end, as in Bash."""
-        command = self.command
         for delimiter, strip_tabs, segment in self.pending_heredocs:
-            lines = []
-            while i < len(command):
-                end = command.find("\n", i)
-                end = len(command) if end == -1 else end
-                line, i = command[i:end], end + 1
-                if (line.lstrip("\t") if strip_tabs else line) == delimiter:
-                    break
-                lines.append(line)
-            segment.heredoc += "".join(line + "\n" for line in lines)
+            body, i = _heredoc_body(self.command, i, delimiter, strip_tabs)
+            segment.heredoc += body
         self.pending_heredocs = []
-        return min(i, len(command))
+        return i
+
+
+def _heredoc_body(command: str, start: int, delimiter: str, strip_tabs: bool) -> Tuple[str, int]:
+    """The heredoc body starting at `start` and the index after its closing line. A body with no closing
+    line runs to the end, as in Bash."""
+    lines, i = [], start
+    while i < len(command):
+        end = command.find("\n", i)
+        end = len(command) if end == -1 else end
+        line, i = command[i:end], end + 1
+        if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+            break
+        lines.append(line)
+    return "".join(line + "\n" for line in lines), min(i, len(command))
+
+
+def _quote_end(command: str, opening: int) -> int:
+    """The index of the quote that closes the one at `opening` (backslash escapes count only in
+    double quotes), or -1."""
+    if command[opening] == "'":
+        return command.find("'", opening + 1)
+    j = opening + 1
+    while j < len(command) and command[j] != '"':
+        j += 2 if command[j] == "\\" else 1
+    return j if j < len(command) else -1
 
 
 def split_command(command: str, nesting: int = 0) -> List[Segment]:
@@ -493,15 +535,16 @@ def _too_big(file: Path, config: dict) -> Optional[str]:
 
 
 def _hand_written_stamp(segments: List[Segment]) -> Optional[str]:
-    """A command that names a stamp path (in its text or heredoc) and can write it: a writing program
-    anywhere in its words (`timeout 5 touch`, `find -exec touch`), or an output redirection into the
-    stamp folder. A `cd` or assignment that names the folder makes every later write in the line count.
-    `ls`, `grep` or `gh … --body "…"` only mention it."""
+    """A command that names a stamp path (in its words, redirections or heredoc; not a comment) and can
+    write it: an unquoted writing program anywhere in its words (`timeout 5 touch`, `find -exec touch`),
+    or an output redirection into the stamp folder. A `cd`, `export` or assignment that names the folder
+    makes every later write in the line count. `ls`, `grep "touch"` or `gh … --body "…"` only mention it."""
     aimed = False
     for segment in segments:
-        mentions = STAMP_DIR_NAME in segment.text or STAMP_DIR_NAME in segment.heredoc
+        named = segment.words + [target for _, target in segment.redirects] + [segment.heredoc]
+        mentions = any(STAMP_DIR_NAME in text for text in named)
         if mentions or aimed:
-            if any(os.path.basename(word) in STAMP_WRITERS for word in segment.words):
+            if any(os.path.basename(shape) in STAMP_WRITERS for shape in segment.word_shapes):
                 return STAMP_MESSAGE
             targets = segment.writes_to()
             if any(STAMP_DIR_NAME in target for target in targets) or (aimed and targets):
