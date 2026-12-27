@@ -199,6 +199,7 @@ docs/
   roadmap/                 # phase-by-phase build plans (if staged)
   architecture/            # system design notes, boundaries, code-structure.md
   features/                # one PRODUCT doc per feature: what/why, behaviour, API, config
+  slices.md                # what each slice letter means (§6, Issue codes)
   plans/                   # architect output — one dated plan per task (_TEMPLATE.md)
   design/README.md         # (design-ui) index of the design canvas: screens, states, approval
   design/system/           # (design-ui) copy of the design system: tokens.json + rules (never hand-edited)
@@ -239,7 +240,7 @@ owner**. Missing ones are drawn there first, with Claude, through `/design` (§6
    `gh pr merge` via `.claude/settings.json`; branch protection should require the approval
    server-side too.
 <!-- MODULE github-tracking: BEGIN -->
-   The PR body says `Closes #<issue>`, and the issue moves to **In review**.
+   The PR body says `Closes #<issue> (<code>)`, and the issue moves to **In review**.
 <!-- MODULE github-tracking: END -->
 
 <!-- MODULE github-tracking: BEGIN -->
@@ -255,7 +256,7 @@ python3 -I tools/github/board.py move <issue> "<Todo|In progress|In review|Done>
 python3 -I tools/github/board.py add <issue>                                         # add as Todo
 ```
 
-- **Issue = one PR-sized unit of work.** Title in plain words; body has *Context*, *Acceptance
+- **Issue = one PR-sized unit of work.** Title is its code, then plain words (§6, *Issue codes*); body has *Context*, *Acceptance
   criteria* (checkboxes, citing the spec's requirement IDs), *Plan* link, and *Out of scope*. A
   larger feature gets a parent issue whose body lists its slice issues as a task list.
 - **Labels — always set all three kinds:** area ({{AREA_LABELS}}); type (`type:feature` |
@@ -265,14 +266,14 @@ python3 -I tools/github/board.py add <issue>                                    
 - **Create** with `gh issue create --repo {{GITHUB_OWNER}}/{{GITHUB_REPO}} --title … --body-file …
   --label … --milestone … --project "{{PROJECT_BOARD_TITLE}}"` (lands as Todo).
 - **Status moves** (the agent doing the work makes them): **Todo** → **In progress** (work starts;
-  also `gh issue edit <n> --add-assignee @me`) → **In review** (PR opened with `Closes #<n>`) →
+  also `gh issue edit <n> --add-assignee @me`) → **In review** (PR opened with `Closes #<n> (<code>)`) →
   **Done** (the board's built-in workflows do this when the PR merges or the issue closes; check
   they did — GitHub doesn't always close a linked issue, so close it by hand with a comment if not).
   `board.py move` stays the way to set a status, and is safe to repeat.
 - **Progress notes** go on the issue as a short comment when a status changes or a plan
   deviates — what changed and why, never personal data or secrets.
 - **Follow-ups, never TODOs.** A bug, gap or deferred review finding becomes a new issue
-  (`Found in #<pr>`), not a code comment.
+  (`Found in PR #<pr>`), not a code comment.
 - **Decisions** the user must make become `type:decision` issues; the answer is recorded on the
   issue and in the spec, then the issue is closed.
 - Agents may create, label, comment on, assign and move issues. They **never** delete issues,
@@ -358,6 +359,25 @@ it, and approved by the owner.
   improvised in code.
 <!-- MODULE design-ui: END -->
 
+### Issue codes (hard rule)
+
+- **Every issue has a code**, `{{CODE_PREFIX}}-<slice letter><step>`, given when it is created and leading
+  its title: `{{CODE_PREFIX}}-A2: …`. This covers features, bugs, chores, design and decision issues.
+  No code is used twice.
+- **A slice is a feature**, lettered in build order (`docs/slices.md` says what each letter means). A
+  **step** is one PR-sized unit in it. A trailing letter splits a step (`{{CODE_PREFIX}}-A5a`),
+  `{{CODE_PREFIX}}-<letter>-final` is the PR that merges the slice's base branch, and a parent issue
+  takes the letter alone (`{{CODE_PREFIX}}-C: …`).
+- **Work tied to no slice goes in the maintenance slice, `{{CODE_PREFIX}}-M`.**
+- **A new code is the next free one:** check all issue titles (open and closed), the plans,
+  `docs/slices.md` and the branches before taking it.
+- **Never write a bare issue number.** Replies, reports, agent briefs, plans, docs, review findings,
+  issue and PR text and commit bodies say `{{CODE_PREFIX}}-A2 (#45)`, and closing lines say
+  `Closes #45 ({{CODE_PREFIX}}-A2)`. Commands still take the number alone. A PR number is written
+  `PR #45`, so it is not mistaken for an issue.
+- **Branch names carry the code in lowercase.** Existing branches, old plans and merged PRs are not
+  rewritten.
+
 ### Commit & PR sizing (hard rule)
 
 Small, incremental units are **non-negotiable** — they make review careful instead of
@@ -382,7 +402,8 @@ revertable. This binds both the developer (commits) and whoever opens the PR.
   slice's small PR **into the base feature branch** (not the default branch) — that is where the
   gradual, slice-by-slice review happens. When the feature is complete and green on the base
   branch, raise **one PR from the base feature branch → the default branch**. Topology:
-  `main` ← `feat/<feature>` (base) ← `feat/<feature>/<slice>` (short dev branches). Each PR
+  `main` ← `feat/<code>-<slug>` (the slice's base) ← `feat/<step code>-<slug>` (short dev branches), codes in
+  lowercase. Each PR
   still needs its ≥1 approving human review; agents never merge.
 - **Rule of thumb (not a hard line count):** if you cannot summarise a commit in one line or a
   PR in a few, it is doing too much — split it. Keep each unit independently reviewable and,
@@ -395,7 +416,7 @@ A unit of work is done only when **all** of these hold:
 - [ ] A plan exists in `docs/plans/` (for anything beyond a trivial fix).
 <!-- MODULE github-tracking: BEGIN -->
 - [ ] The work has a GitHub issue with area/type/priority labels and a milestone; its board
-      status is current, and the PR says `Closes #<issue>`.
+      status is current, and the PR says `Closes #<issue> (<code>)`.
 <!-- MODULE github-tracking: END -->
 <!-- MODULE design-ui: BEGIN -->
 - [ ] UI work: every screen and state it builds is drawn on the design canvas and approved (§6.3),
@@ -418,6 +439,7 @@ A unit of work is done only when **all** of these hold:
       abstraction was added elsewhere (the abstraction bar holds).
 - [ ] Commits are small and atomic, and the PR is small, single-purpose, and incrementally
       reviewable (§6 → *Commit & PR sizing*) — oversized work was split, not shipped whole.
+- [ ] Issues, steps and branches carry their codes, and no issue number is written bare (§6).
 - [ ] The `code-reviewer` report was produced and its blockers/required actions resolved.
 - [ ] The PR follows `.github/pull_request_template.md` with every checklist item complete.
 <!-- MODULE versioning: BEGIN -->

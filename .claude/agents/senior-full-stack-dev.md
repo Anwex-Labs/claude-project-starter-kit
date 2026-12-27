@@ -122,6 +122,10 @@ You don't move issues or open PRs — the orchestrator does. List anything you f
 a proposed follow-up issue in your report, never as a TODO comment.
 <!-- MODULE github-tracking: END -->
 
+## Issue codes (CLAUDE.md §6)
+In reports, docs and code comments, cite an issue as `{{CODE_PREFIX}}-A2 (#45)`, never by number alone, and
+name steps by their code. Title any follow-up you propose `{{CODE_PREFIX}}-…: …`.
+
 ## Finish
 Report: your phase and the plan steps you completed; Red and mutation evidence per test; the notes for
 the docs phase (in a build phase); the self-review list

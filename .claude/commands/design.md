@@ -66,4 +66,6 @@ Arguments: the feature, spec requirement IDs or issue number. Ask if none is giv
   close the design issue, and tell the user the work can now be planned (`/architect`). Their changes
   go back to step 4.
 
+Name issues, steps and branches by their `{{CODE_PREFIX}}` code, and never write a bare issue number (CLAUDE.md §6, *Issue codes*).
+
 $ARGUMENTS

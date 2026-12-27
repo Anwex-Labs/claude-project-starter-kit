@@ -1,6 +1,7 @@
 # MODULE github-tracking (SETUP: fill the areas and the project; see SETUP.md Step 1.6)
 name: Task
 description: A PR-sized unit of work — a feature slice or a chore (CLAUDE.md §6.1)
+title: "{{CODE_PREFIX}}-<slice letter><step>: "
 labels: ["type:feature"]
 projects: ["{{GITHUB_OWNER}}/{{PROJECT_NUMBER}}"]
 body:

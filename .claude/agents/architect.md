@@ -65,6 +65,11 @@ Fill every section. In particular:
 - **Steps an agent can be handed alone** — each step names the decisions and conventions it
   depends on by section, so a brief can cite them instead of the whole plan.
 
+## Issue codes (CLAUDE.md §6)
+Name every slice, step, PR and branch in the plan by its `{{CODE_PREFIX}}` code. Take the next free letter
+or number, and add a new slice's letter to `docs/slices.md`. Title each issue `{{CODE_PREFIX}}-…: …` and
+cite it as `{{CODE_PREFIX}}-A2 (#45)`, never by number alone.
+
 ## Apply the abstraction bar
 Recommend abstraction **only** at genuine swap boundaries (external providers/sources/models).
 Everywhere else prefer the concrete thing; YAGNI. If your plan adds an interface/factory/
