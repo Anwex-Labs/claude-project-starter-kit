@@ -6,8 +6,12 @@ diff is doing more than one thing, split it before requesting review.
 
 ## Task
 
+<!-- Title this PR "<code>: …" (or keep the Conventional type first and the code after it). Never write a
+     bare issue number: "{{CODE_PREFIX}}-A2 (#45)" (CLAUDE.md §6, Issue codes). -->
+
+- **Code:** <!-- {{CODE_PREFIX}}-<slice letter><step> -->
 <!-- MODULE github-tracking: BEGIN -->
-Closes #<!-- issue number (CLAUDE.md §6.1) -->
+Closes #<!-- issue number --> (<!-- its code; CLAUDE.md §6.1 -->)
 <!-- MODULE github-tracking: END -->
 
 - **What this PR does:** <!-- one line -->

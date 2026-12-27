@@ -1,6 +1,7 @@
 # MODULE github-tracking (SETUP: fill the areas and the project; see SETUP.md Step 1.6)
 name: Bug
 description: Something does not behave as the spec or a feature doc says
+title: "{{CODE_PREFIX}}-<slice letter><step>: "
 labels: ["type:bug"]
 projects: ["{{GITHUB_OWNER}}/{{PROJECT_NUMBER}}"]
 body:

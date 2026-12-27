@@ -27,7 +27,7 @@ constitution and served by the three role agents.
 1. Confirm with the user that you're setting the kit up in **this** repo (print the repo root).
 2. Copy the kit's files to the repo root, preserving structure — `CLAUDE.md`, `.claude/agents/*`,
    `.claude/commands/*`, `.claude/settings.json`, `docs/plans/_TEMPLATE.md`,
-   `docs/architecture/code-structure.md`, `docs/learnings/README.md`,
+   `docs/architecture/code-structure.md`, `docs/slices.md`, `docs/learnings/README.md`,
    `.github/pull_request_template.md`, `.pre-commit-config.yaml`. **Do not copy `README.md` or
    this `SETUP.md`** into the target
    (they describe the kit, not the project) unless the user wants them kept under `docs/`.
@@ -44,6 +44,8 @@ defaults, don't interrogate). Everything here maps to a placeholder in Step 2.
   it's for.
 - **Tech stack** — primary language(+version), backend framework, frontend stack (or "none"),
   database, other infra (queue/cache/vector store/etc.), test framework(s).
+- **Issue code prefix** — a short uppercase project code (e.g. `ABC`), and the roadmap or plan that
+  already names slices, if any.
 - **Repo layout** — where source modules live (`src/`, `apps/`, …) and where shared packages go.
 - **Modules** — 3–6 example feature-module names for the project's domain.
 - **Quality bar** — coverage floor (default **90**), lint/format tool, the run/test commands.
@@ -277,10 +279,24 @@ UI paths (theme, shared components, feature screens); where the spec describes t
 Declined: delete `.claude/commands/design.md`, `docs/design/`, and the two `(design-ui)` lines in
 CLAUDE.md §5's taxonomy.
 
+## Step 1.7 — Issue codes (CLAUDE.md §6)
+
+Fill `{{CODE_PREFIX}}` and `docs/slices.md`, and say in the project's README and roadmap that issues are
+named by code. On a repo that already has issues or plans:
+
+1. Read the repo's instructions, plans and **every issue, open and closed**. Work out which letters and
+   numbers are already used or reserved, and keep them.
+2. Show the user a table of number, old title and new title **before renaming anything**. Include closed
+   issues, list duplicate codes with how you would split them, and say which letters you added. **Wait for
+   their OK.**
+3. Rename the titles (`gh issue edit <n> --title …`) and change nothing else on the issues. Check that no
+   code is used twice and no issue is left without one.
+4. Don't rewrite old plans, merged PRs or existing branches.
+
 ## Step 2 — Placeholder reference (fill every one)
 
 Replace across `CLAUDE.md`, the three agent files, the commands, `docs/learnings/` (`README.md` and
-`DIGEST.md`), and the kept modules' files (Step 1.6). Grep the tree for `{{` afterward to prove none
+`DIGEST.md`), `docs/slices.md`, the PR, plan and issue templates, and the kept modules' files (Step 1.6). Grep the tree for `{{` afterward to prove none
 remain.
 
 | Placeholder | Meaning | Example |
@@ -288,6 +304,7 @@ remain.
 | `{{PROJECT_NAME}}` | Project / product name | `NEXUS` |
 | `{{PROJECT_TAGLINE}}` | One line: what it is | `AI-enabled geopolitical trading intelligence` |
 | `{{PROJECT_DESCRIPTION}}` | 2–4 sentences: what/why/who | *(paragraph)* |
+| `{{CODE_PREFIX}}` | Short uppercase project code that leads every issue code | `ABC` |
 | `{{PROJECT_PHASING}}` | How the build is staged, if at all (phases/milestones) — or "N/A" | `six progressive phases; currently Phase 1` |
 | `{{PRIMARY_LANGUAGE}}` | Backend language + version | `Python 3.11+` |
 | `{{BACKEND_FRAMEWORK}}` | API/service framework | `FastAPI` |

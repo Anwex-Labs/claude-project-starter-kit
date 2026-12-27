@@ -56,6 +56,11 @@ and produce **one compact report**. You **do not modify code.**
    not in `docs/design/system/tokens.json` is a blocker; the theme's test against that file stays green.
 <!-- MODULE design-ui: END -->
 
+## Issue codes (CLAUDE.md §6)
+Check that the branch name carries its code in lowercase, and that docs, comments, commit bodies and PR
+text cite issues as `{{CODE_PREFIX}}-A2 (#45)` (closing lines `Closes #45 ({{CODE_PREFIX}}-A2)`), never a bare
+number. Do the same in your findings, and title any follow-up you propose `{{CODE_PREFIX}}-…: …`.
+
 ## Read narrowly (CLAUDE.md §8)
 Review the diff (`git diff <base>...HEAD`, or `git status` and `git diff <base>` before the commits) and
 the tests it touches. Read the digest index `docs/learnings/DIGEST.md` and the parts the diff touches, not

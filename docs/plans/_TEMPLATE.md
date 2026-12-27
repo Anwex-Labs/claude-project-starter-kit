@@ -8,6 +8,9 @@
 | Related ACs | <acceptance criteria this satisfies> |
 | Plan owner  | <human> |
 
+<!-- Issue codes (CLAUDE.md §6): name steps, PRs and branches {{CODE_PREFIX}}-<slice letter><step>; cite
+issues as "{{CODE_PREFIX}}-A2 (#45)", never a bare number. -->
+
 <!-- Foundation this builds on (link merged plans / modules it depends on). -->
 
 ---
@@ -61,16 +64,16 @@ reviewer can absorb one at a time; each PR builds on the last. A one-PR plan is 
 when the whole change is genuinely small. Unrelated changes get their own PR.*
 
 **Target branch.** If this is genuinely small, it's one branch → one PR to the default branch.
-If it's a **larger feature**, name the base/integration branch (`feat/<feature>`) here; the
+If it's a **larger feature**, name the base/integration branch (`feat/<code>-<slug>`, code in lowercase) here; the
 slice PRs below target that **base branch** (not the default branch), and a final single PR
 merges the base branch → the default branch once the feature is complete.
 
 <!-- SETUP: github-tracking module — keep the Issue column if the module is kept; else delete it. -->
 | PR | Issue | Scope (which steps) | Target | Depends on | Tier (CLAUDE.md §8) | Why it's independently reviewable |
 |----|-------|---------------------|--------|------------|---------------------|-----------------------------------|
-| 1  | #<n>  | <steps / slice>     | `feat/<feature>` (or default branch if small) | — | T1 <why> | <a coherent, self-contained slice> |
-| 2  | #<n>  | <steps / slice>     | `feat/<feature>` | PR 1 | T2 <why> | <builds on PR 1; own concern> |
-| final | #<parent> | integrate the feature | default branch | PRs 1–N | T0 | one coherent feature PR (larger features only) |
+| <code> | #<n> | <steps / slice>     | `feat/<code>-<slug>` (or default branch if small) | — | T1 <why> | <a coherent, self-contained slice> |
+| <code> | #<n> | <steps / slice>     | `feat/<code>-<slug>` | row above | T2 <why> | <builds on it; own concern> |
+| <letter>-final | #<parent> | integrate the feature | default branch | all above | T0 | one coherent feature PR (larger features only) |
 
 ## 7. Test plan
 

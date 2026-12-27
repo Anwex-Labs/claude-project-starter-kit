@@ -30,7 +30,7 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   wins). For **T0**, do the work yourself and skip to step 4.
 
 ## 2. Delegate the build
-- Create a worktree for the PR branch off its target branch. Never commit in the shared checkout.
+- Create a worktree for the PR branch (named with the step's code in lowercase) off its target branch. Never commit in the shared checkout.
 - **Build in phases, a fresh `senior-full-stack-dev` per phase**, one after another (never two at once).
   Every call an agent makes re-sends its whole context, so a phase that ends small is the cheap one.
   Split the step where it splits naturally:
@@ -76,7 +76,7 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   `senior-full-stack-dev.md` and to the reviewer's list, in this PR or the next.
 <!-- MODULE github-tracking: BEGIN -->
 - A finding you agree to defer, or a follow-up a developer reported, becomes a new issue (labels,
-  milestone, `Found in #<pr>` once the PR exists) — never a TODO comment.
+  milestone, `Found in PR #<pr>` once the PR exists) — never a TODO comment.
 <!-- MODULE github-tracking: END -->
 
 ## 4. Verify, then ask
@@ -113,7 +113,7 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   5. open the PR from `pr-<id>.md`; **never merge**; report the link.
 <!-- MODULE github-tracking: BEGIN -->
   6. move the issue (`python3 -I tools/github/board.py move <n> "In review"`) and comment the PR link and
-     any deviation from the plan on it. The PR body says `Closes #<n>`.
+     any deviation from the plan on it. The PR body says `Closes #<n> (<code>)`.
 <!-- MODULE github-tracking: END -->
 - Run `python3 -I tools/agent/usage_report.py --pr <id>` and give the user its row with the PR link.
   Name the next PR and its tier. Then **end the session**.
@@ -129,5 +129,7 @@ review, the user's decisions) and hand mechanical work to fresh agents.
   `board.py move <n> Done`, and close the issue with a comment if GitHub didn't.
 <!-- MODULE github-tracking: END -->
 Remove the PR's worktree and local branch, after confirming nothing is uncommitted or unpushed.
+
+Name issues, steps and branches by their `{{CODE_PREFIX}}` code, and never write a bare issue number (CLAUDE.md §6, *Issue codes*).
 
 $ARGUMENTS

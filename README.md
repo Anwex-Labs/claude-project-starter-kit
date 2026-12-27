@@ -1,6 +1,11 @@
 # Claude Project Starter Kit
 
-**Version 1.3.0**: adds four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
+**Version 1.4.0**: adds **issue codes**. Every issue, step and branch is named
+`<PREFIX>-<slice letter><step>` (`ABC-A2`, with `ABC-M` for maintenance), and a bare issue number is never
+written. `docs/slices.md` says what each letter means, and SETUP.md Step 1.7 renames an existing repo's
+issues after the owner approves the table.
+
+Version 1.3.0 added four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
 - **github-tracking** — issues on a GitHub Project board as the single place for task state; agents
   file one issue per PR, move it Todo → In progress → In review, and file follow-ups as issues
   (`tools/github/board.py`, `/board`, issue forms);
@@ -45,6 +50,7 @@ wires up the guardrails.
     - developers self-review against past findings before handing back;
     - mutation evidence scales with risk;
     - each session runs one PR.
+- **Issue codes**: one naming rule for issues, plan steps and branches (CLAUDE.md §6).
 - **Three role agents** (`.claude/agents/`): **architect** (plans), **senior-full-stack-dev**
   (implements under TDD), **code-reviewer** (verifies the diff + the rules). Plan → build →
   review, bracketed so quality holds while cost drops.
@@ -124,6 +130,7 @@ SETUP.md                           # instantiation guide + placeholder reference
     orchestrate-pr.md              # /orchestrate-pr → one PR end to end at its tier, then end the session
   settings.json                    # guardrails: deny secret/protected paths; block `gh pr merge`; usage-guard hook
 docs/
+  slices.md                        # what each slice letter in an issue code means
   plans/_TEMPLATE.md               # dated per-task plan template (incl. incremental PR breakdown + tiers)
   learnings/README.md              # the learnings log
   learnings/DIGEST.md              # the standing rules agents read instead of the log (an index once split)
