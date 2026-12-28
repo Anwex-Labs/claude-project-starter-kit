@@ -205,6 +205,17 @@ class NewAnswerTest(UpdateCase):
         self.assertEqual(json.loads(self.read(".claude/kit.json"))["values"]["TEAM"], "Blue")
 
 
+class RetiredAnswerTest(UpdateCase):
+    old = dict(OLD, **{"guide.md": "Built with {{RETIRED}}.\n"})
+    new = dict(NEW, **{"guide.md": "Built by {{NAME}}.\n"})
+
+    def test_a_blank_only_the_old_kit_had_is_not_asked_for(self):
+        self.edit("guide.md", "Built with {{RETIRED}}.", "Built our way.")
+        out = self.ok("plan")
+        self.assertIn("Needs a decision", out)
+        self.assertNotIn("Needs an answer", out)
+
+
 class ApplyTest(UpdateCase):
     def test_each_kind_of_file(self):
         self.edit("CLAUDE.md", "rule one", "our own rule one")

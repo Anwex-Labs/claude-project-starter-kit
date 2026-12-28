@@ -32,6 +32,7 @@ KIT = Path(__file__).resolve().parents[2]
 ARCHIVE = "https://github.com/imagh/claude-project-starter-kit/archive/refs/tags/v%s.tar.gz"
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 CONFLICT = re.compile(r"^(?:<<<<<<<|\|\|\|\|\|\|\||>>>>>>>) ", re.M)
+OLD_SIDE = re.compile(r"^\|\|\|\|\|\|\| .*?^=======$", re.M | re.S)
 SETTINGS = ".claude/settings.json"
 SETUP_COMMAND = ".claude/commands/setup-kit.md"
 MISSING = object()
@@ -417,7 +418,8 @@ def save(root, kit, plan, kind, start, target):
     blanks = set()
     for path, content in plan.writes.items():
         ours = project_file(root, path) or b""
-        blanks |= set(PLACEHOLDER.findall(content.decode("utf-8", "replace"))) - set(PLACEHOLDER.findall(ours.decode("utf-8", "replace")))
+        blanks |= (set(PLACEHOLDER.findall(OLD_SIDE.sub("", content.decode("utf-8", "replace"))))
+                   - set(PLACEHOLDER.findall(ours.decode("utf-8", "replace"))))
     if blanks and kind == "update":
         print("\nNeeds an answer (plan again with --value NAME=TEXT for each):\n  " + "\n  ".join(sorted(blanks)))
     if plan.conflicts:
