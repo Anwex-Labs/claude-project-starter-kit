@@ -193,12 +193,12 @@ def infer_values(root, kits):
     the next begins is a guess."""
     votes, seen_in = collections.defaultdict(collections.Counter), collections.defaultdict(dict)
     for files in kits:
-        for path, content in files.items():
+        for path, content in sorted(files.items()):  # a fixed order, so every run gives the same answers
             ours = project_file(root, path)
             if ours is None:
                 continue
             project_lines = set(lines_of(ours))
-            for line in set(lines_of(content)):
+            for line in sorted(set(lines_of(content))):
                 names = PLACEHOLDER.findall(line)
                 if not names or len(re.sub(r"[\W_]", "", PLACEHOLDER.sub("", line))) < 6:
                     continue

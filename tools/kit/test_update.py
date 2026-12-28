@@ -456,7 +456,15 @@ class CatchUpTest(UpdateCase):
     def test_an_answer_that_was_given_has_no_source(self):
         shown = self.ok("plan", "--value", "LANG=Go")
         self.assertIn("  LANG = Go\n", shown)
-        self.assertNotIn("read from guide.md: Built", shown)
+        self.assertNotIn("  LANG = Go\n      read from", shown)
+
+    def test_ties_and_sources_do_not_depend_on_the_order_files_are_listed(self):
+        write(self.root, {"z.md": "Uses Zig here.\n", "b.md": "Uses Ada here.\n"})
+        blanks = {"z.md": b"Uses {{LANG}} here.\n", "b.md": b"Uses {{LANG}} here.\n"}
+        backwards = dict(reversed(list(blanks.items())))
+        expected = {"LANG": ("Ada", "b.md: Uses Ada here.", False)}
+        self.assertEqual(update.infer_values(self.root, [blanks]), expected)
+        self.assertEqual(update.infer_values(self.root, [backwards]), expected)
 
     def test_a_release_with_more_files_can_be_the_closest(self):
         extra = {"tool%d.md" % n: "line a\nline b\nline c\n" for n in range(9)}
