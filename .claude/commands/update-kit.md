@@ -7,8 +7,9 @@ A script does the merging and the checks. You explain, ask, and settle what it c
 files or merge versions by hand, and never edit the project's files until step 6 has written them.
 
 1. **Get the latest kit.** Be on the up-to-date default branch.
-   - `.starter-kit/` is already there: the user has probably just run the install command. Compare the
-     `**Version X.Y.Z**` line of `.starter-kit/README.md` with the one in
+   - `.starter-kit/` is already there: the user has probably just run the install command. If they said so, use
+     it. Otherwise compare the `**Version X.Y.Z**` line of
+     `.starter-kit/README.md` with the one in
      `curl -fsSL https://raw.githubusercontent.com/imagh/claude-project-starter-kit/main/README.md`. The same:
      use it, don't download again. Older: check that it holds only the kit, tell the user, and delete it. If you
      can't compare, ask the user whether they just downloaded it.
