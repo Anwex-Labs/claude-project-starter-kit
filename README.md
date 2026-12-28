@@ -1,6 +1,6 @@
 # Claude Project Starter Kit
 
-**Version 1.6.0** · [What's new](#whats-new)
+**Version 1.7.0** · [What's new](#whats-new)
 
 Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
 plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
@@ -32,15 +32,7 @@ Allow about 10 minutes after the PRD, most of it Claude working. Claude Code pro
 It never overwrites a file you already have without asking. To decide every detail yourself, run
 `/setup-kit` without `quick`.
 
-**3. Restart Claude Code, then build something:**
-
-| Type | What happens |
-|---|---|
-| `/prd` | Writes or updates your PRD with you |
-| `/architect add password reset` | Writes a step-by-step plan in `docs/plans/` |
-| `/dev <the plan>` | Builds it test-first, then reviews it |
-| `/review-changes` | Reviews your current changes |
-| `/orchestrate-pr <PR id from the plan>` | Takes one PR from build to opened; you merge it |
+**3. Restart Claude Code and run `/kit-help`.** It shows your commands and what to do next.
 
 <details>
 <summary>Didn't work, or using Windows?</summary>
@@ -53,6 +45,25 @@ It never overwrites a file you already have without asking. To decide every deta
 - **You cloned the kit itself** to start a project: skip step 1.
 
 </details>
+
+## Everyday use
+
+`/prd` → `/architect` → `/dev` or `/orchestrate-pr` → you review and merge.
+
+| Command | Use it to |
+|---|---|
+| `/kit-help` | See what you can do and what's next, or ask a question |
+| `/prd` | Write or update what you're building |
+| `/architect add password reset` | Turn a feature or fix into a plan |
+| `/dev <plan or small task>` | Build it test-first, then review it |
+| `/orchestrate-pr <PR id>` | Take one planned PR from build to opened |
+| `/review-changes` | Review the changes you have now |
+| `/design`, `/board` | Draw screens first; see the GitHub board (optional modules) |
+
+Small fixes can go straight to `/dev`. Claude asks before committing and never merges.
+
+**[Read the full guide](docs/GUIDE.md)**: every command with examples, what gets refused and why, optional
+modules, customising, and fixes for common problems.
 
 ## What it gives your repo
 
@@ -111,6 +122,7 @@ SETUP.md                           # instantiation guide + placeholder reference
     code-reviewer.md               # reviews the diff + the constitution (model: inherit; opus for T3)
   commands/                        # slash commands that invoke the agents (agents alone don't make one)
     setup-kit.md                   # /setup-kit      → starts the setup interview (removed after setup)
+    kit-help.md                    # /kit-help       → commands, usage and the next step
     prd.md                         # /prd            → writes or updates the PRD with you
     architect.md                   # /architect      → forks to the architect subagent
     dev.md                         # /dev            → runs senior-full-stack-dev, then auto code-reviewer
@@ -118,6 +130,7 @@ SETUP.md                           # instantiation guide + placeholder reference
     orchestrate-pr.md              # /orchestrate-pr → one PR end to end at its tier, then end the session
   settings.json                    # guardrails: deny secret/protected paths; block `gh pr merge`; usage-guard hook
 docs/
+  GUIDE.md                         # the detailed user guide (not copied into your repo)
   product/_TEMPLATE.md             # PRD template: requirements and criteria with IDs
   slices.md                        # what each slice letter in an issue code means
   plans/_TEMPLATE.md               # dated per-task plan template (incl. incremental PR breakdown + tiers)
@@ -210,6 +223,9 @@ Version 1.2.0 came from measuring the next two slices of the same project with `
   project once the placeholders are filled.
 
 ## What's new
+
+Version 1.7.0 adds **`/kit-help`**: the commands this project has, how to use them, and the next step. The
+[full guide](docs/GUIDE.md) covers each one in detail.
 
 Version 1.6.0 adds **`/prd`**, which writes the product requirements with you, or converts a document you
 have. Setup starts with it and takes its answers from it. When the PRD changes later, `/prd` shows which
