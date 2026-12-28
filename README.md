@@ -12,7 +12,7 @@ You need [Claude Code](https://code.claude.com/docs), `git` and Python 3.9+.
 **1. In your repo's root, run:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Anwex-Labs/claude-project-starter-kit/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/imagh/claude-project-starter-kit/main/install.sh | sh
 ```
 
 It only adds a `.starter-kit/` folder and the `/setup-kit` command ([read the script](install.sh)).
@@ -44,7 +44,7 @@ It never overwrites a file you already have without asking. To decide every deta
 - **Windows:** run step 1 in Git Bash.
 - **`/setup-kit` isn't listed:** restart Claude Code, or say "Follow .starter-kit/SETUP.md to set up this
   repo. Use quick setup."
-- **By hand:** unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
+- **By hand:** unzip the [latest release](https://github.com/imagh/claude-project-starter-kit/releases/latest)
   so that its files sit directly in `.starter-kit/`, then say the same sentence.
 - **You cloned the kit itself** to start a project: skip step 1.
 

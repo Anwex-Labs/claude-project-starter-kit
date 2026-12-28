@@ -16,7 +16,7 @@ permissions:
 jobs:
   release-please:
     # SETUP: delete this `if` and comment. The kit's own config is an unfilled template (see kit-release.yml).
-    if: github.repository != 'Anwex-Labs/claude-project-starter-kit'
+    if: github.event.repository.name != 'claude-project-starter-kit'
     runs-on: ubuntu-latest
     steps:
       - uses: googleapis/release-please-action@v5
