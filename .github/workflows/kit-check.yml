@@ -1,0 +1,27 @@
+# Checks pull requests to the starter kit itself; SETUP.md leaves it out of target projects. It runs the
+# tools' tests, and fails a PR that changes what projects receive without a new version and release notes.
+name: kit-check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event.repository.name == 'claude-project-starter-kit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tool tests
+        run: |
+          for tools in tools/agent tools/github tools/kit; do
+            python3 -I -m unittest discover -s "$tools"
+          done
+      - name: Version and release notes
+        env:
+          BASE: ${{ github.base_ref }}
+        run: python3 -I tools/kit/changelog.py check "origin/$BASE"

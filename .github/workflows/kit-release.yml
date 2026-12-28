@@ -1,7 +1,7 @@
 # Releases the starter kit itself; SETUP.md leaves it out of target projects. On every push to main it
 # reads the version at the top of README.md and, if that version has no release yet, tags the pushed
-# commit vX.Y.Z and publishes a release with notes from the merged PRs. To release: raise the README's
-# version in the PR.
+# commit vX.Y.Z and publishes a release with that version's notes from CHANGELOG.md, then the merged PRs. To
+# release: raise the README's version and add its notes in the PR (kit-check.yml checks both).
 name: kit-release
 
 on:
@@ -33,4 +33,6 @@ jobs:
             echo "v$version is already released"
             exit 0
           fi
-          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --generate-notes
+          python3 -I tools/kit/changelog.py notes "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" \
+            --notes-file "$RUNNER_TEMP/notes.md" --generate-notes

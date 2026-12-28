@@ -80,8 +80,9 @@ The PRD interview is separate from quick setup's one round of questions.
 1. Confirm with the user that you're setting the kit up in **this** repo (print the repo root).
 2. Copy the kit's files (from `.starter-kit/`, if it was installed there) to the repo root, preserving
    structure: everything **except** what belongs to the kit itself, which is `README.md`, `SETUP.md`,
-   `install.sh`, `LICENSE`, `.gitattributes`, `docs/GUIDE.md`, dated plans in `docs/plans/` (keep `_TEMPLATE.md`),
-   `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was copied
+   `CHANGELOG.md`, `install.sh`, `LICENSE`, `.gitattributes`, `docs/GUIDE.md`, dated plans in `docs/plans/`
+   (keep `_TEMPLATE.md`), `tools/kit/`, `.claude/commands/setup-kit.md`,
+   `.github/workflows/kit-release.yml` and `.github/workflows/kit-check.yml`. If the kit was copied
    straight into the root instead, those files are removed in Step 6.
    Claude Code asks the user to approve writes to `.claude/` and `.pre-commit-config.yaml`. Tell them so
    first, and write those files early, while they are still there to answer. If a write is refused, stop
@@ -489,8 +490,9 @@ Land the kit as its **own small, single-purpose commit/PR** (practicing the cons
 "chore: adopt development constitution + role agents". Nothing else in that PR.
 
 Before committing, clear the setup files away: show the user the list, and once they agree delete
-`.starter-kit/`, `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was
-copied straight into the root, also delete its `SETUP.md`, `install.sh` and `docs/GUIDE.md`, and its `README.md` and `LICENSE` where they
+`.starter-kit/`, `.claude/commands/setup-kit.md`, `.github/workflows/kit-release.yml` and
+`.github/workflows/kit-check.yml`. If the kit was copied straight into the root, also delete its `SETUP.md`,
+`install.sh`, `tools/kit/` and `docs/GUIDE.md`, and its `README.md`, `CHANGELOG.md` and `LICENSE` where they
 are still the kit's own and not the project's.
 
 Finish by telling the user to restart Claude Code and run `/kit-help`, which shows what they can do and what
