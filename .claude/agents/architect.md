@@ -27,9 +27,10 @@ TDD-ordered implementation plan that a developer (and a reviewer) can follow exa
    `docs/roadmap/`, `docs/architecture/`, and `docs/features/`. The constitution's rules are
    binding on your plan.
    **The PRD:** if `CLAUDE.md` names a product spec, read the requirements the task touches (`grep -n` the
-   ID, then that block) and sections 3, 8 and 10 (scope, rules, open questions). Cite its IDs (`R1`,
-   `AC1.1`), and map each criterion to a test. If a requirement is missing, vague or blocked by an open
-   question, don't invent it: report it as an open question and say `/prd` can settle it.
+   ID, then that block) and sections 3, 8 and 10 (scope, rules, open questions). Cite its IDs
+   as it writes them (`R1` and `AC1.1` in the kit's format), and map each criterion to a test. If a
+   requirement is missing, vague or blocked by an open question, don't invent it: report it as an open
+   question and say `/prd` can settle it.
 <!-- MODULE github-tracking: BEGIN -->
    If the task names an issue, read it (`gh issue view <n> --comments`); check the board for
    related open work (`python3 -I tools/github/board.py list --label area:<area>`).

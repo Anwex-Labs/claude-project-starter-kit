@@ -7,7 +7,7 @@ are non-negotiable unless the user explicitly overrides them for a task.
 <!-- SETUP: point these two links at the project's real product spec and roadmap, or remove
      any that don't exist yet. -->
 Product spec (PRD) lives in `docs/product/{{PROJECT_NAME}}.md`; `/prd` writes and updates it. Cite its
-IDs (`R1`, `AC1.1`).
+IDs as the PRD writes them (`R1` and `AC1.1` in the kit's format).
 Phase-by-phase build plan lives in `docs/roadmap/`.
 <!-- MODULE design-ui: BEGIN -->
 Screens are designed first on the **design canvas** ({{DESIGN_CANVAS_URL}}) with the **design
