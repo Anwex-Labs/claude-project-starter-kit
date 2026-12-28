@@ -55,6 +55,9 @@ asked too.
    `LICENSE`, `.gitattributes`, dated plans in `docs/plans/` (keep `_TEMPLATE.md`),
    `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was copied
    straight into the root instead, those files are removed in Step 6.
+   Claude Code asks the user to approve writes to `.claude/` and `.pre-commit-config.yaml`. Tell them so
+   first, and write those files early, while they are still there to answer. If a write is refused, stop
+   and ask; don't look for another way to write it.
 3. If the repo already has any of these files, **do not clobber** — show the diff and merge
    deliberately with the user (especially an existing `CLAUDE.md`, `settings.json`, or
    `pre-commit` config).

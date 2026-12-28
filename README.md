@@ -22,6 +22,8 @@ Follow .starter-kit/SETUP.md to set up this repo. Use quick setup.
 ```
 
 Claude reads your repo, asks one short round of questions, and shows you the changes before committing.
+Allow about 10 minutes, most of it Claude working. Claude Code protects `.claude/` and
+`.pre-commit-config.yaml`, so it asks before writing them: approve those, or setup can't finish.
 It never overwrites a file you already have without asking. To decide every detail yourself, leave out
 "Use quick setup."
 
