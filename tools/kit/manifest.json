@@ -12,5 +12,42 @@
     ".claude/commands/setup-kit.md",
     ".github/workflows/kit-release.yml",
     ".github/workflows/kit-check.yml"
-  ]
+  ],
+  "project_owned": [
+    "docs/architecture/code-structure.md",
+    "docs/design/README.md",
+    "docs/learnings/*",
+    "docs/slices.md",
+    "release-please-config.json",
+    ".release-please-manifest.json"
+  ],
+  "modules": {
+    "github-tracking": {
+      "files": [
+        "tools/github/*",
+        ".claude/commands/board.md",
+        ".github/ISSUE_TEMPLATE/*"
+      ]
+    },
+    "versioning": {
+      "files": [
+        "release-please-config.json",
+        ".release-please-manifest.json",
+        ".github/workflows/release-please.yml"
+      ]
+    },
+    "graphify": {
+      "files": [
+        ".graphifyignore",
+        "tools/agent/graphify_check.py",
+        "tools/agent/test_graphify_check.py"
+      ]
+    },
+    "design-ui": {
+      "files": [
+        ".claude/commands/design.md",
+        "docs/design/*"
+      ]
+    }
+  }
 }
