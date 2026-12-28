@@ -483,8 +483,8 @@ def run_tool_tests(root, paths):
     """The output of the first failing tools' tests among those the update touches, or None."""
     for folder in sorted({"/".join(p.split("/")[:2]) for p in paths if p.startswith("tools/") and p.count("/") > 1}):
         if list((Path(root) / folder).glob("test_*.py")):
-            done = subprocess.run([sys.executable, "-I", "-m", "unittest", "discover", "-s", folder], cwd=str(root),
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            done = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", folder],
+                                  cwd=str(root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)  # -B: leave no cache
             if done.returncode:
                 return "%s:\n%s" % (folder, done.stdout.decode("utf-8", "replace")[-3000:])
     return None
