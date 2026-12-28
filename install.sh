@@ -1,6 +1,6 @@
 #!/bin/sh
 # Downloads the Claude Project Starter Kit into .starter-kit/ and adds the /setup-kit command:
-#   curl -fsSL https://raw.githubusercontent.com/Anwex-Labs/claude-project-starter-kit/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/imagh/claude-project-starter-kit/main/install.sh | sh
 # It writes only .starter-kit/ and .claude/commands/setup-kit.md, and overwrites nothing. KIT_REF picks
 # another branch or tag. Everything is in main(), so a download that is cut short runs nothing.
 set -eu
@@ -15,7 +15,7 @@ main() {
 
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  curl -fsSL "https://github.com/Anwex-Labs/claude-project-starter-kit/archive/$ref.tar.gz" -o "$tmp/kit.tar.gz" \
+  curl -fsSL "https://github.com/imagh/claude-project-starter-kit/archive/$ref.tar.gz" -o "$tmp/kit.tar.gz" \
     || fail "could not download '$ref'"
   mkdir "$tmp/kit"
   tar -xzf "$tmp/kit.tar.gz" -C "$tmp/kit" --strip-components=1 || fail "could not unpack the download"

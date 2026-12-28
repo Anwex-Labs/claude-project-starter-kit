@@ -6,7 +6,7 @@ Set up **this** repo from the Claude Project Starter Kit.
 
 1. Find the kit's setup guide: `.starter-kit/SETUP.md` (the usual install), else `SETUP.md` at the repo
    root (the kit's files were copied straight in). If there is neither, say so and give the user the
-   install commands from https://github.com/Anwex-Labs/claude-project-starter-kit#quick-start. Don't
+   install commands from https://github.com/imagh/claude-project-starter-kit#quick-start. Don't
    set anything up from memory.
 2. If this repo **is** the kit itself (its `origin` is `claude-project-starter-kit`), ask first: is this a clone
    to turn into a new project (go on, and have them point `origin` at their own repo), or the kit's own

@@ -15,7 +15,8 @@ concurrency: kit-release
 
 jobs:
   release:
-    if: github.repository == 'Anwex-Labs/claude-project-starter-kit'
+    # By name, not owner, so moving the repo to another account doesn't stop releases.
+    if: github.event.repository.name == 'claude-project-starter-kit' && !github.event.repository.fork
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

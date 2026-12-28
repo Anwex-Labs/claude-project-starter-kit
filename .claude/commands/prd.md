@@ -52,7 +52,7 @@ Change only the rows the user approves. Never weaken a §3.8 rule without pointi
 
 If the PRD now calls for an optional module that setup left out (such as `design-ui` for a new UI), its files
 are gone. Tell the user to download the kit again with the install command in
-https://github.com/Anwex-Labs/claude-project-starter-kit#quick-start and then run
+https://github.com/imagh/claude-project-starter-kit#quick-start and then run
 `/setup-kit add <module>`.
 
 ## Finish
