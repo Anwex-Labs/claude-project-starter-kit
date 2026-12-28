@@ -7,12 +7,12 @@ plans first, writes tests first, reviews its own work, keeps the docs current an
 
 ## Quick start
 
-You need [Claude Code](https://code.claude.com/docs), Node (for `npx`), `git` and Python 3.9+.
+You need [Claude Code](https://code.claude.com/docs), `git` and Python 3.9+.
 
 **1. In your repo's root, run:**
 
 ```bash
-npx degit Anwex-Labs/claude-project-starter-kit .starter-kit
+mkdir -p .starter-kit && curl -fsSL https://github.com/Anwex-Labs/claude-project-starter-kit/archive/refs/heads/main.tar.gz | tar -xz -C .starter-kit --strip-components=1
 ```
 
 **2. Open Claude Code there and paste:**
@@ -37,9 +37,9 @@ It never overwrites a file you already have without asking. To decide every deta
 | `/orchestrate-pr <PR id from the plan>` | Takes one PR from build to opened; you merge it |
 
 <details>
-<summary>No Node, or the kit's files are already in your repo?</summary>
+<summary>Command didn't work (e.g. in Windows PowerShell), or the kit's files are already in your repo?</summary>
 
-- **No Node:** unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
+- **Command didn't work:** run it in Git Bash, or unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
   so that its files sit directly in `.starter-kit/`, then go on from step 2.
 - **Files already in the repo** (you cloned the kit to start a project): run `/setup-kit quick` in Claude
   Code instead of step 2.
