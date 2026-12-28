@@ -5,7 +5,7 @@
 | Date        | YYYY-MM-DD |
 | Author      | architect |
 | Status      | Draft \| Approved |
-| Related ACs | <acceptance criteria this satisfies> |
+| Related ACs | <PRD criteria this satisfies, e.g. AC1.1, AC1.2> |
 | Plan owner  | <human> |
 
 <!-- Issue codes (CLAUDE.md §6): name steps, PRs and branches {{CODE_PREFIX}}-<slice letter><step>; cite

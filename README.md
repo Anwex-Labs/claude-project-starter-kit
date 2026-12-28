@@ -1,6 +1,6 @@
 # Claude Project Starter Kit
 
-**Version 1.5.0** · [What's new](#whats-new)
+**Version 1.6.0** · [What's new](#whats-new)
 
 Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
 plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
@@ -23,8 +23,11 @@ It only adds a `.starter-kit/` folder and the `/setup-kit` command ([read the sc
 /setup-kit quick
 ```
 
-Claude reads your repo, asks one short round of questions, and shows you the changes before committing.
-Allow about 10 minutes, most of it Claude working. Claude Code protects `.claude/` and
+Claude first asks whether you have a PRD (a description of what you're building). Give it yours, or let
+Claude write one with you in a short interview. You can also skip it and run `/prd` later.
+
+Then Claude reads your repo, asks one short round of questions, and shows you the changes before committing.
+Allow about 10 minutes after the PRD, most of it Claude working. Claude Code protects `.claude/` and
 `.pre-commit-config.yaml`, so it asks before writing them: approve those, or setup can't finish.
 It never overwrites a file you already have without asking. To decide every detail yourself, run
 `/setup-kit` without `quick`.
@@ -33,6 +36,7 @@ It never overwrites a file you already have without asking. To decide every deta
 
 | Type | What happens |
 |---|---|
+| `/prd` | Writes or updates your PRD with you |
 | `/architect add password reset` | Writes a step-by-step plan in `docs/plans/` |
 | `/dev <the plan>` | Builds it test-first, then reviews it |
 | `/review-changes` | Reviews your current changes |
@@ -107,12 +111,14 @@ SETUP.md                           # instantiation guide + placeholder reference
     code-reviewer.md               # reviews the diff + the constitution (model: inherit; opus for T3)
   commands/                        # slash commands that invoke the agents (agents alone don't make one)
     setup-kit.md                   # /setup-kit      → starts the setup interview (removed after setup)
+    prd.md                         # /prd            → writes or updates the PRD with you
     architect.md                   # /architect      → forks to the architect subagent
     dev.md                         # /dev            → runs senior-full-stack-dev, then auto code-reviewer
     review-changes.md              # /review-changes → forks to the code-reviewer subagent
     orchestrate-pr.md              # /orchestrate-pr → one PR end to end at its tier, then end the session
   settings.json                    # guardrails: deny secret/protected paths; block `gh pr merge`; usage-guard hook
 docs/
+  product/_TEMPLATE.md             # PRD template: requirements and criteria with IDs
   slices.md                        # what each slice letter in an issue code means
   plans/_TEMPLATE.md               # dated per-task plan template (incl. incremental PR breakdown + tiers)
   learnings/README.md              # the learnings log
@@ -204,6 +210,10 @@ Version 1.2.0 came from measuring the next two slices of the same project with `
   project once the placeholders are filled.
 
 ## What's new
+
+Version 1.6.0 adds **`/prd`**, which writes the product requirements with you, or converts a document you
+have. Setup starts with it and takes its answers from it. When the PRD changes later, `/prd` shows which
+rules no longer match and updates the ones you approve. `/setup-kit add <module>` adds a module you left out.
 
 Version 1.5.0 adds a **quick setup** (one round of questions) and **`/setup-kit`** to start it. The guard now
 refuses force pushes, `--no-verify` and `git add --force` wherever the flag is, the setup checks cover

@@ -31,10 +31,10 @@ questions cut to one round:
 1. **Inventory the repo first** and infer all you can: name, stack, layout, layer names, test and lint
    commands, existing docs, GitHub owner and repo.
 2. **Ask one `AskUserQuestion` round, at most four questions:**
-   - what the project is, in a sentence (skip it if the README says);
+   - what the project is, in a sentence (skip it if the PRD or README says);
    - "I found `<stack, layout, test command>`. Correct?" For an empty repo, ask for the stack instead;
    - which optional modules to keep (Step 1.6), recommending **none** unless its condition clearly holds;
-   - any rule that must never be broken (§3.8) and any high-risk area. The default is no domain rule,
+   - any rule that must never be broken (§3.8) and any high-risk area (skip it if the PRD says). The default is no domain rule,
      and the high-risk list in Step 1.
 3. **Use the recommended default for everything else:** the existing layout and names, or the layered
    modular monolith for an empty repo; coverage floor 90; a code prefix made from the project's name; the
@@ -44,6 +44,34 @@ questions cut to one round:
 Quick setup skips questions, never consent. Still ask before merging into or replacing an existing file,
 renaming issues, changing GitHub settings, or committing. A kept module's own required questions are
 asked too.
+
+---
+
+## The PRD comes first
+
+The PRD (product requirements) answers much of the interview, so settle it before any other question and
+setup runs only once. Look for one first (`docs/`, the README, an issue or link the user named), then ask,
+as the first question in both quick and full setup:
+
+- **I have one** — a file or pasted text. Convert it.
+- **Write it now** — recommended for a new project. A short interview.
+- **Skip for now** — recommended for a repo whose code already shows what it is. `/prd` can add it later
+  and updates the affected rules then.
+
+For the first two, follow `.claude/commands/prd.md` from the kit, steps 1–4, and save the approved PRD as
+`docs/product/<project name>.md`. Then take these from it, and ask only about what it leaves open:
+
+| PRD section | Decides |
+|---|---|
+| 1 Summary, 2 Users | Project name, tagline and description |
+| 3 Scope, 10 Release order | `{{PROJECT_PHASING}}`, slice letters, roadmap, milestones |
+| 6 Data and integrations | Database, other infrastructure |
+| 7 Limits | Stack choices already made |
+| 8 Rules that must never be broken | The domain-safety rule (Step 3) |
+| 6 and 8 | High-risk areas and paths |
+| 9 Look and feel | Whether to recommend `design-ui`, and its `{{LOOK_AND_FEEL}}` |
+
+The PRD interview is separate from quick setup's one round of questions.
 
 ---
 
@@ -308,6 +336,15 @@ UI paths (theme, shared components, feature screens); where the spec describes t
 Declined: delete `.claude/commands/design.md`, `docs/design/`, and the two `(design-ui)` lines in
 CLAUDE.md §5's taxonomy.
 
+### Adding a module later
+For `/setup-kit add <module>` in a repo that is already set up, with the kit downloaded again into
+`.starter-kit/`. Do only this, never the rest of the guide:
+1. From the kit, copy the module's files (its *Declined* line lists them) and the text between its markers
+   into the same places in the repo's `CLAUDE.md`, agents, commands and config. The repo's own edits win.
+2. Follow the module's section above and fill its placeholders, taking the project's values from `CLAUDE.md`.
+3. Run Step 5's placeholder, comment and marker checks, show the diff, and clear the setup files away as in
+   Step 6 once the user agrees.
+
 ## Step 1.7 — Issue codes (CLAUDE.md §6)
 
 Fill `{{CODE_PREFIX}}` and `docs/slices.md`, and say in the project's README and roadmap that issues are
@@ -418,7 +455,7 @@ Everything else in the constitution is universal — keep it.
      crashes on 3.9 — and a crashing hook fails open on every tool call.
 6. **Create the doc dirs** referenced by the constitution's taxonomy (§5): `docs/plans/` (keep
    `_TEMPLATE.md`), `docs/features/`, `docs/architecture/` (with `code-structure.md`),
-   `docs/learnings/` (with `README.md` and `DIGEST.md`), plus `docs/product/` (the spec/PRD, if any) and
+   `docs/learnings/` (with `README.md` and `DIGEST.md`), plus `docs/product/` (the PRD, and `_TEMPLATE.md` for `/prd`) and
    `docs/roadmap/` (only if the build is staged). Remove the `docs/product/` and `docs/roadmap/`
    links at the top of `CLAUDE.md` if those don't apply to this project.
 
@@ -435,7 +472,7 @@ Everything else in the constitution is universal — keep it.
 - **Agents load:** the three agents appear in Claude Code's agent list with the right
   `model`/`effort` (architect `opus`/`xhigh`; code-reviewer `inherit`/`xhigh`;
   senior-full-stack-dev `sonnet`/`xhigh`).
-- **Commands load:** `/architect`, `/dev`, `/review-changes` and `/orchestrate-pr` appear in the
+- **Commands load:** `/prd`, `/architect`, `/dev`, `/review-changes` and `/orchestrate-pr` appear in the
   slash-command list (they come from `.claude/commands/`, not from the agents).
 - **The guard works:** `python3 -I -m unittest discover -s tools/agent` passes, and
   `echo '{"tool_name":"Read","tool_input":{"file_path":"<a file over 48 KB>"}}' | python3 -I tools/agent/guard.py`
@@ -460,6 +497,7 @@ are still the kit's own and not the project's.
 
 ### The role agents (how they're used after setup)
 
+- **`/prd`** → writes the PRD with the user, or updates it and brings `CLAUDE.md` in line.
 - **`/architect`** → produces a TDD-ordered plan in `docs/plans/` with an incremental PR
   breakdown. Runs on Opus at `xhigh`.
 - **`/dev`** (or the `senior-full-stack-dev` agent) → implements a plan step-by-step under
