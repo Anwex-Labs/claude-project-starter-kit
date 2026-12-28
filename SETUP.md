@@ -246,9 +246,7 @@ name; and the merge method — **rebase only** (recommended: every atomic commit
 release-please reads each) or **squash only** (one commit per PR, titled by the PR). Never merge
 commits.
 
-1. **Delete the `if:` line** (and its comment) in `.github/workflows/release-please.yml`: it only keeps
-   the template from running in the kit's own repo.
-   **Fill** `release-please-config.json` with one `packages` entry per project (path → release type,
+1. **Fill** `release-please-config.json` with one `packages` entry per project (path → release type,
    component, package name, `"initial-version": "0.1.0"`) and the manifest with each path at
    `"0.0.0"`. For a single project at the repo root use path `"."` and set
    `"include-component-in-tag": false`. Set each project's own version field to `0.0.0` (keep a
@@ -337,9 +335,13 @@ UI paths (theme, shared components, feature screens); where the spec describes t
 Declined: delete `.claude/commands/design.md`, `docs/design/`, and the two `(design-ui)` lines in
 CLAUDE.md §5's taxonomy.
 
+### Updating to a newer kit later
+Not setup's job: `/update-kit` does it, from the record in Step 4.5. Never run setup again to update.
+
 ### Adding a module later
 For `/setup-kit add <module>` in a repo that is already set up, with the kit downloaded again into
-`.starter-kit/`. Do only this, never the rest of the guide:
+`.starter-kit/`. If the project's kit is older than the download (`version` in `.claude/kit.json`), run
+`/update-kit` first. Do only this, never the rest of the guide:
 1. From the kit, copy the module's files (its *Declined* line lists them) and the text between its markers
    into the same places in the repo's `CLAUDE.md`, agents, commands and config. The repo's own edits win.
 2. Follow the module's section above and fill its placeholders, taking the project's values from `CLAUDE.md`.
@@ -490,7 +492,7 @@ Write `.claude/kit.json`. Later updates need it to tell the project's own edits 
 - **Agents load:** the three agents appear in Claude Code's agent list with the right
   `model`/`effort` (architect `opus`/`xhigh`; code-reviewer `inherit`/`xhigh`;
   senior-full-stack-dev `sonnet`/`xhigh`).
-- **Commands load:** `/kit-help`, `/prd`, `/architect`, `/dev`, `/review-changes` and `/orchestrate-pr` appear in the
+- **Commands load:** `/kit-help`, `/update-kit`, `/prd`, `/architect`, `/dev`, `/review-changes` and `/orchestrate-pr` appear in the
   slash-command list (they come from `.claude/commands/`, not from the agents).
 - **The guard works:** `python3 -I -m unittest discover -s tools/agent` passes, and
   `echo '{"tool_name":"Read","tool_input":{"file_path":"<a file over 48 KB>"}}' | python3 -I tools/agent/guard.py`
@@ -520,6 +522,7 @@ to do next.
 ### The role agents (how they're used after setup)
 
 - **`/kit-help`** → shows the commands this project has, how to use them and the next step.
+- **`/update-kit`** → moves the project to the latest kit, or undoes the last update.
 - **`/prd`** → writes the PRD with the user, or updates it and brings `CLAUDE.md` in line.
 - **`/architect`** → produces a TDD-ordered plan in `docs/plans/` with an incremental PR
   breakdown. Runs on Opus at `xhigh`.

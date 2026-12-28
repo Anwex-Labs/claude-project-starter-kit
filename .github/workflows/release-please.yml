@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   release-please:
-    # SETUP: delete this `if` and comment. The kit's own config is an unfilled template (see kit-release.yml).
+    # Skips only the starter kit's own repo, whose config is an unfilled template. No effect in a project.
     if: github.event.repository.name != 'claude-project-starter-kit'
     runs-on: ubuntu-latest
     steps:

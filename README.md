@@ -1,6 +1,6 @@
 # Claude Project Starter Kit
 
-**Version 1.7.2** · [What's new](CHANGELOG.md)
+**Version 1.8.0** · [What's new](CHANGELOG.md)
 
 Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
 plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
@@ -15,7 +15,7 @@ You need [Claude Code](https://code.claude.com/docs), `git` and Python 3.9+.
 curl -fsSL https://raw.githubusercontent.com/imagh/claude-project-starter-kit/main/install.sh | sh
 ```
 
-It only adds a `.starter-kit/` folder and the `/setup-kit` command ([read the script](install.sh)).
+It only adds a `.starter-kit/` folder and the `/setup-kit` and `/update-kit` commands ([read the script](install.sh)).
 
 **2. Open Claude Code there and run:**
 
@@ -58,12 +58,27 @@ It never overwrites a file you already have without asking. To decide every deta
 | `/dev <plan or small task>` | Build it test-first, then review it |
 | `/orchestrate-pr <PR id>` | Take one planned PR from build to opened |
 | `/review-changes` | Review the changes you have now |
+| `/update-kit` | Get the latest kit, or undo the last update |
 | `/design`, `/board` | Draw screens first; see the GitHub board (optional modules) |
 
 Small fixes can go straight to `/dev`. Claude asks before committing and never merges.
 
 **[Read the full guide](docs/GUIDE.md)**: every command with examples, what gets refused and why, optional
 modules, customising, and fixes for common problems.
+
+## Updating
+
+In a project that already uses the kit, run:
+
+```
+/update-kit
+```
+
+Claude shows what would change and what will behave differently, keeps your edits, asks about real conflicts,
+and opens a PR. Don't like it? `/update-kit undo` brings the old version back and keeps your later work.
+
+**Set up before 1.8.0?** You don't have the command yet: run the [install command](#quick-start) once, restart
+Claude Code, then run `/update-kit`.
 
 ## What it gives your repo
 
@@ -125,6 +140,7 @@ SETUP.md                           # instantiation guide + placeholder reference
   commands/                        # slash commands that invoke the agents (agents alone don't make one)
     setup-kit.md                   # /setup-kit      → starts the setup interview (removed after setup)
     kit-help.md                    # /kit-help       → commands, usage and the next step
+    update-kit.md                  # /update-kit     → moves to the latest kit, or undoes the last update
     prd.md                         # /prd            → writes or updates the PRD with you
     architect.md                   # /architect      → forks to the architect subagent
     dev.md                         # /dev            → runs senior-full-stack-dev, then auto code-reviewer

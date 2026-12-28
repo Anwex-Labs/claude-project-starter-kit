@@ -12,7 +12,7 @@ Set up **this** repo from the Claude Project Starter Kit.
    to turn into a new project (go on, and have them point `origin` at their own repo), or the kit's own
    checkout (stop: setup would overwrite its templates)?
 3. If this repo is **already set up** (its `CLAUDE.md` is the kit's constitution with the placeholders
-   filled), don't run setup again: it would undo the user's changes. For `add <module>`, follow the
+   filled), don't run setup again: it would undo the user's changes. To get a newer kit, point them to `/update-kit`. For `add <module>`, follow the
    guide's *Adding a module later*. If the product changed, point them to `/prd`.
 4. Read the guide from top to bottom, in parts if it is long, then follow it step by step. It is an
    interview that settles the PRD first (then one round of questions in quick setup), each question with a

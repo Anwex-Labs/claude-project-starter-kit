@@ -531,7 +531,7 @@ def apply(root, kit):
         git(root, "branch", "-D", branch)
         raise
     leftover = Path(root) / SETUP_COMMAND
-    if state["kind"] == "update" and leftover.is_file() and not git(root, "ls-files", "--", SETUP_COMMAND):
+    if leftover.is_file() and not git(root, "ls-files", "--", SETUP_COMMAND):
         leftover.unlink()  # the install script's copy; a project that is set up doesn't need it
     if state["kind"] == "update":
         message = "chore: update starter kit %s to %s" % (state["start"], state["target"])

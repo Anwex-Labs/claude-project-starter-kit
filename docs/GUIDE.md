@@ -5,6 +5,7 @@ The detailed guide. For the short version, see the [README](../README.md#quick-s
 
 - [How work flows](#how-work-flows)
 - [Set up a project](#set-up-a-project)
+- [Update the kit](#update-the-kit)
 - [Commands](#commands)
 - [What happens without a command](#what-happens-without-a-command)
 - [What gets refused, and why](#what-gets-refused-and-why)
@@ -27,7 +28,7 @@ what     plan           build, test, review
 ## Set up a project
 
 1. In the root of your git repo (new or existing), run the [install command](../README.md#quick-start). It
-   adds a `.starter-kit/` folder and the `/setup-kit` command, and overwrites nothing.
+   adds a `.starter-kit/` folder and the `/setup-kit` and `/update-kit` commands, and overwrites nothing.
 2. Open Claude Code there and run one of these:
 
    | Command | What you get |
@@ -43,11 +44,48 @@ what     plan           build, test, review
 
 Setup asks before removing its own files at the end. The full steps are in [SETUP.md](../SETUP.md).
 
+## Update the kit
+
+Updates never happen by themselves. Run `/update-kit` when you want one.
+
+1. Claude downloads the latest kit and shows a preview: what's new, what will behave differently, and which
+   files change. Nothing in your project has changed yet.
+2. You choose: update, leave some files as they are, or cancel.
+3. If you and the kit changed the same lines, Claude asks which to keep.
+4. It checks the result, writes it on a new branch, and opens a PR for you to merge. Restart Claude Code after
+   merging.
+
+| Your file | What happens |
+|---|---|
+| Never edited | Replaced with the new version |
+| Edited, or filled in at setup | Only the kit's changes are added; yours stay |
+| Deleted by you | Stays deleted |
+| Your own content: PRD, plans, learnings, slices | Never touched |
+
+**It stops instead of guessing** if a file has uncommitted changes, a conflict is unresolved, one of your
+safety rules would be lost, or a tool's test fails. If a test fails, it puts everything back.
+
+### Go back
+- **Before merging:** close the PR.
+- **After merging:** run `/update-kit undo`. It opens a PR that reverses only the update. Work done since stays,
+  and Claude asks if you've changed the same lines. Keep the update as one commit, because undo reverses that commit.
+- **Only one thing bothers you?** Leave that file out in the preview, or edit it afterwards. The next update
+  keeps your edit.
+
+### Projects set up before 1.8.0
+They have no `/update-kit` and no record of their version. Run the [install command](../README.md#quick-start)
+once, restart Claude Code, then run `/update-kit`. It compares your files with every release to find your
+version, and shows the answers it read from them (project name, test tool and so on) for you to correct. If you
+have rewritten some of the kit's tools, leave those files out.
+
 ## Commands
 
 ### `/kit-help`
 Shows this project's commands and the next step. Ask it a question too:
 `/kit-help why was my command refused?`
+
+### `/update-kit`
+Moves the project to the latest kit, or back with `/update-kit undo`. See [Update the kit](#update-the-kit).
 
 ### `/prd`
 Writes the product requirements with you, in `docs/product/`.
@@ -153,6 +191,7 @@ More in [tools/agent/README.md](../tools/agent/README.md).
 | Problem | Fix |
 |---|---|
 | A command isn't listed | Restart Claude Code in the project's root |
+| `/update-kit` says files can't be changed safely | Commit or move the files it names, then run it again |
 | Install says `.starter-kit already exists` | Delete that folder and run it again |
 | Install says to run it in the root of a git repo | Go to the project's root; for a new project, run `git init` first |
 | Setup stopped at `.claude/` | Tell Claude to retry, and approve the prompt |
