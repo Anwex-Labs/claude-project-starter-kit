@@ -25,12 +25,11 @@ constitution and served by the three role agents.
 ## Step 0 — Confirm scope, then copy the files in
 
 1. Confirm with the user that you're setting the kit up in **this** repo (print the repo root).
-2. Copy the kit's files to the repo root, preserving structure — `CLAUDE.md`, `.claude/agents/*`,
-   `.claude/commands/*`, `.claude/settings.json`, `docs/plans/_TEMPLATE.md`,
-   `docs/architecture/code-structure.md`, `docs/slices.md`, `docs/learnings/README.md`,
-   `.github/pull_request_template.md`, `.pre-commit-config.yaml`. **Do not copy `README.md` or
-   this `SETUP.md`** into the target
-   (they describe the kit, not the project) unless the user wants them kept under `docs/`.
+2. Copy the kit's files (from `.starter-kit/`, if it was installed there) to the repo root, preserving
+   structure: everything **except** what belongs to the kit itself, which is `README.md`, `SETUP.md`,
+   `LICENSE`, `.gitattributes`, dated plans in `docs/plans/` (keep `_TEMPLATE.md`),
+   `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was copied
+   straight into the root instead, those files are removed in Step 6.
 3. If the repo already has any of these files, **do not clobber** — show the diff and merge
    deliberately with the user (especially an existing `CLAUDE.md`, `settings.json`, or
    `pre-commit` config).
@@ -128,8 +127,8 @@ default, then apply their answer. After inventorying the repo, ask (batched):
   as-is, or map onto your existing docs layout at `<observed>`?"
 - **Coverage floor & test framework.** "Coverage floor — keep 90%, or set another?" and confirm
   the detected `{{TEST_FRAMEWORK}}` / run commands rather than assuming.
-- **Model policy (§8).** "Keep the default split (premium plans+reviews, Sonnet builds, all
-  `xhigh`), or change it?"
+- **Model policy (§8).** "Keep the default split (premium plans and reviews high-risk work,
+  Sonnet orchestrates and builds, effort by tier), or change it?"
 - **Existing-file conflicts.** For each of an existing `CLAUDE.md` / `settings.json` / hook
   config / PR template: "You already have `<file>` — merge the kit into it, keep yours, or
   replace it?" (default: merge; show the diff).
@@ -153,7 +152,7 @@ holds.
 (`<!-- … -->` in Markdown, `# …` in YAML and shell). For a **kept** module, delete only the marker
 lines (or the marker comments, where both sit on one line). For a **declined** module, delete
 everything between its markers, the markers too, and the files and settings its section below
-lists. `grep -rn "MODULE " .` must return nothing when you're done.
+lists. Step 5's marker check must return nothing when you're done.
 
 ### `github-tracking`
 Ask: the GitHub owner and repo; the Project board to use, or create one (title); the area labels
@@ -190,7 +189,9 @@ name; and the merge method — **rebase only** (recommended: every atomic commit
 release-please reads each) or **squash only** (one commit per PR, titled by the PR). Never merge
 commits.
 
-1. **Fill** `release-please-config.json` with one `packages` entry per project (path → release type,
+1. **Delete the `if:` line** (and its comment) in `.github/workflows/release-please.yml`: it only keeps
+   the template from running in the kit's own repo.
+   **Fill** `release-please-config.json` with one `packages` entry per project (path → release type,
    component, package name, `"initial-version": "0.1.0"`) and the manifest with each path at
    `"0.0.0"`. For a single project at the repo root use path `"."` and set
    `"include-component-in-tag": false`. Set each project's own version field to `0.0.0` (keep a
@@ -321,7 +322,7 @@ remain.
 | `{{MODULE_EXAMPLES}}` | Domain module names | `ingestion, intelligence, execution` |
 | `{{DOMAIN_SAFETY_RULE}}` | The domain's hardcoded invariants (§3) — or remove per Step 3 | `risk controls & 5-yr audit` |
 | `{{REVIEW_HUMANS}}` | Who reviews/merges PRs | `Akash / Tandrima` |
-| `{{HIGH_RISK_AREAS}}` | Kinds of work that are T3 (§8 tier table): the developer and reviewer run on the premium model | `auth, payments, schema migrations, concurrency, crypto` |
+| `{{HIGH_RISK_AREAS}}` | Kinds of work that are T3 (§8 tier table): a fresh reviewer runs on the premium model; the developer stays on Sonnet | `auth, payments, schema migrations, concurrency, crypto` |
 | `{{RISKY_PATHS}}` | Paths whose change bumps a PR up a tier (§8) | `` `src/auth/`, `migrations/`, the deploy config `` |
 | `{{GITHUB_OWNER}}`, `{{GITHUB_REPO}}` | *github-tracking:* the repo | `acme`, `widget` |
 | `{{PROJECT_BOARD_TITLE}}`, `{{PROJECT_NUMBER}}` | *github-tracking:* the Project board | `Widget`, `1` |
@@ -396,9 +397,11 @@ Everything else in the constitution is universal — keep it.
 ## Step 5 — Verify
 
 - **No placeholders left in any copied file:**
-  `grep -rn "{{" CLAUDE.md .claude/ docs/ .github/ .pre-commit-config.yaml` returns nothing.
-- **No setup comments left:** `grep -rn "SETUP:" CLAUDE.md .claude/ docs/ .github/` returns
-  nothing.
+  `grep -rnsE "\{\{[A-Z_]+\}\}" CLAUDE.md .claude/ docs/ .github/ tools/ .pre-commit-config.yaml .graphifyignore release-please-config.json .release-please-manifest.json`
+  returns nothing.
+- **No setup comments left:**
+  `grep -rns "SETUP:" CLAUDE.md .claude/ docs/ .github/ tools/ .pre-commit-config.yaml .graphifyignore`
+  returns nothing.
 - **No module markers left:** `grep -rn "MODULE " CLAUDE.md .claude/ docs/ .github/ tools/ .pre-commit-config.yaml .gitignore .graphifyignore`
   returns nothing, and the files of every declined module are gone (Step 1.6).
 - **Agents load:** the three agents appear in Claude Code's agent list with the right
@@ -420,15 +423,20 @@ Everything else in the constitution is universal — keep it.
 Land the kit as its **own small, single-purpose commit/PR** (practicing the constitution):
 "chore: adopt development constitution + role agents". Nothing else in that PR.
 
+Before committing, clear the setup files away: show the user the list, and once they agree delete
+`.starter-kit/`, `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was
+copied straight into the root, also delete its `SETUP.md`, and its `README.md` and `LICENSE` where they
+are still the kit's own and not the project's.
+
 ---
 
 ### The role agents (how they're used after setup)
 
 - **`/architect`** → produces a TDD-ordered plan in `docs/plans/` with an incremental PR
-  breakdown. Runs on the session model at `xhigh`.
+  breakdown. Runs on Opus at `xhigh`.
 - **`/dev`** (or the `senior-full-stack-dev` agent) → implements a plan step-by-step under
-  strict TDD, then the **`code-reviewer`** fires automatically. Dev runs on Sonnet `xhigh`;
-  reviewer on the session model `xhigh`.
+  strict TDD, then the **`code-reviewer`** fires automatically. Dev runs on Sonnet, reviewer on the
+  session model (Opus for T3), both at `xhigh` unless the PR's tier says otherwise.
 - **`/review-changes`** → run the reviewer manually on the current diff.
 
 The model split (premium plans/reviews, Sonnet builds) is documented in `CLAUDE.md §8` and
