@@ -1,6 +1,10 @@
 # Claude Project Starter Kit
 
-**Version 1.4.0**: adds **issue codes**. Every issue, step and branch is named
+**Version 1.5.0**: adds **`/setup-kit`**, one command that starts the setup interview. The guard now
+refuses force pushes, `--no-verify` and `git add --force` wherever the flag is, the setup checks cover
+every template file, and each new version of the kit is released automatically (see *Releasing the kit*).
+
+Version 1.4.0 added **issue codes**. Every issue, step and branch is named
 `<PREFIX>-<slice letter><step>` (`ABC-A2`, with `ABC-M` for maintenance), and a bare issue number is never
 written. `docs/slices.md` says what each letter means, and SETUP.md Step 1.7 renames an existing repo's
 issues after the owner approves the table.
@@ -61,7 +65,8 @@ wires up the guardrails.
   - a pre-commit config template.
 - **Agent tooling** (`tools/agent/`, tested, Python standard library only):
   - `guard.py`, a PreToolUse hook: refuses whole reads (or `cat`s) of big files, slow test commands
-    run outside the runner, waiting with `sleep`, and hand-written check stamps;
+    run outside the runner, waiting with `sleep`, hand-written check stamps, and git commands that skip
+    a safeguard;
   - `runner.py`: one call runs a test command detached, waits, and prints the counts and failing
     assertions; one call does a mutation and always restores the file; a passing full suite stamps the
     tree so the pre-push hook doesn't run it again;
@@ -74,27 +79,27 @@ wires up the guardrails.
 
 ## Usage / setup
 
-**1. Get the kit's files into your target repo's root.** Any of:
+**1. Download the kit next to your code.** From your repo's root:
 
 ```bash
-# a) degit (no git history) — recommended
-npx degit imagh/claude-project-starter-kit .starter-kit && cp -R .starter-kit/. . && rm -rf .starter-kit
-
-# b) clone then copy the contents in
-git clone https://github.com/imagh/claude-project-starter-kit /tmp/cpsk
-cp -R /tmp/cpsk/. .        # copies CLAUDE.md, .claude/, docs/, .github/, .pre-commit-config.yaml, etc.
-
-# c) download the v1.0.0 archive from the Releases page and unzip into the repo root
+npx degit Anwex-Labs/claude-project-starter-kit .starter-kit
+mkdir -p .claude/commands && cp .starter-kit/.claude/commands/setup-kit.md .claude/commands/
 ```
 
-Copy everything **except** `README.md` and `SETUP.md` into the target — those two describe the
-kit, not your project. (`SETUP.md` is worth keeping open during setup; delete it after.)
+Without `npx`, unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
+into `.starter-kit/` instead. Nothing you already have is overwritten: setup copies the files over, and
+asks before merging into one that exists.
 
-**2. Instantiate it — open Claude Code in the repo and say:**
+**2. Start the setup.** Open Claude Code in the repo and run:
 
-> "Instantiate the starter kit — follow `SETUP.md` and interview me."
+> `/setup-kit`
 
-**3. Answer the interview.** Claude Code reads [`SETUP.md`](SETUP.md) and runs it as an
+You can add what you already know: `/setup-kit a FastAPI service called Widget, use good defaults`. If
+the command isn't listed, restart Claude Code, or say:
+
+> "Set up this repo from the starter kit: follow `.starter-kit/SETUP.md` and interview me."
+
+**3. Answer the interview.** Claude Code follows [`SETUP.md`](SETUP.md) as an
 **interview** — inventorying your repo, then **asking you** (with options + a recommended
 default) how to adapt the opinionated defaults to your project's structure, stack, and
 conventions — before it fills every `{{PLACEHOLDER}}`, removes the guidance blocks, wires the
@@ -124,6 +129,7 @@ SETUP.md                           # instantiation guide + placeholder reference
     senior-full-stack-dev.md       # implements under TDD (model: sonnet, effort: xhigh)
     code-reviewer.md               # reviews the diff + the constitution (model: inherit; opus for T3)
   commands/                        # slash commands that invoke the agents (agents alone don't make one)
+    setup-kit.md                   # /setup-kit      → starts the setup interview (removed after setup)
     architect.md                   # /architect      → forks to the architect subagent
     dev.md                         # /dev            → runs senior-full-stack-dev, then auto code-reviewer
     review-changes.md              # /review-changes → forks to the code-reviewer subagent
@@ -149,6 +155,7 @@ docs/design/README.md              # (design-ui) index of the design canvas; sys
   pull_request_template.md         # PR checklist mirroring the constitution
   ISSUE_TEMPLATE/                  # (github-tracking) task, bug and decision forms
   workflows/release-please.yml     # (versioning) one release PR per project
+  workflows/kit-release.yml        # releases the kit itself (not copied into your repo)
 release-please-config.json         # (versioning) the projects and their release types
 .release-please-manifest.json      # (versioning) each project's current version
 .graphifyignore                    # (graphify) generated code kept out of the graph
@@ -218,6 +225,12 @@ Version 1.2.0 came from measuring the next two slices of the same project with `
   existing repo; expect a short adaptation pass, not a blind copy.
 - **Provenance.** This kit generalizes a working setup; nothing in it is tied to the origin
   project once the placeholders are filled.
+
+## Releasing the kit
+
+Raise the version at the top of this README in your PR (minor for a feature, patch for a fix). When it
+merges into `main`, `.github/workflows/kit-release.yml` tags `vX.Y.Z` and publishes the release, with notes
+from the merged PRs. A merge that leaves the version alone releases nothing.
 
 ## License
 
