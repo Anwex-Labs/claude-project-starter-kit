@@ -52,7 +52,7 @@ asked too.
 1. Confirm with the user that you're setting the kit up in **this** repo (print the repo root).
 2. Copy the kit's files (from `.starter-kit/`, if it was installed there) to the repo root, preserving
    structure: everything **except** what belongs to the kit itself, which is `README.md`, `SETUP.md`,
-   `LICENSE`, `.gitattributes`, dated plans in `docs/plans/` (keep `_TEMPLATE.md`),
+   `install.sh`, `LICENSE`, `.gitattributes`, dated plans in `docs/plans/` (keep `_TEMPLATE.md`),
    `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was copied
    straight into the root instead, those files are removed in Step 6.
    Claude Code asks the user to approve writes to `.claude/` and `.pre-commit-config.yaml`. Tell them so
@@ -453,7 +453,7 @@ Land the kit as its **own small, single-purpose commit/PR** (practicing the cons
 
 Before committing, clear the setup files away: show the user the list, and once they agree delete
 `.starter-kit/`, `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was
-copied straight into the root, also delete its `SETUP.md`, and its `README.md` and `LICENSE` where they
+copied straight into the root, also delete its `SETUP.md` and `install.sh`, and its `README.md` and `LICENSE` where they
 are still the kit's own and not the project's.
 
 ---

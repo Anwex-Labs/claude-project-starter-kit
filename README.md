@@ -12,20 +12,22 @@ You need [Claude Code](https://code.claude.com/docs), `git` and Python 3.9+.
 **1. In your repo's root, run:**
 
 ```bash
-mkdir -p .starter-kit && curl -fsSL https://github.com/Anwex-Labs/claude-project-starter-kit/archive/refs/heads/main.tar.gz | tar -xz -C .starter-kit --strip-components=1
+curl -fsSL https://raw.githubusercontent.com/Anwex-Labs/claude-project-starter-kit/main/install.sh | sh
 ```
 
-**2. Open Claude Code there and paste:**
+It only adds a `.starter-kit/` folder and the `/setup-kit` command ([read the script](install.sh)).
+
+**2. Open Claude Code there and run:**
 
 ```
-Follow .starter-kit/SETUP.md to set up this repo. Use quick setup.
+/setup-kit quick
 ```
 
 Claude reads your repo, asks one short round of questions, and shows you the changes before committing.
 Allow about 10 minutes, most of it Claude working. Claude Code protects `.claude/` and
 `.pre-commit-config.yaml`, so it asks before writing them: approve those, or setup can't finish.
-It never overwrites a file you already have without asking. To decide every detail yourself, leave out
-"Use quick setup."
+It never overwrites a file you already have without asking. To decide every detail yourself, run
+`/setup-kit` without `quick`.
 
 **3. Restart Claude Code, then build something:**
 
@@ -37,12 +39,14 @@ It never overwrites a file you already have without asking. To decide every deta
 | `/orchestrate-pr <PR id from the plan>` | Takes one PR from build to opened; you merge it |
 
 <details>
-<summary>Command didn't work (e.g. in Windows PowerShell), or the kit's files are already in your repo?</summary>
+<summary>Didn't work, or using Windows?</summary>
 
-- **Command didn't work:** run it in Git Bash, or unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
-  so that its files sit directly in `.starter-kit/`, then go on from step 2.
-- **Files already in the repo** (you cloned the kit to start a project): run `/setup-kit quick` in Claude
-  Code instead of step 2.
+- **Windows:** run step 1 in Git Bash.
+- **`/setup-kit` isn't listed:** restart Claude Code, or say "Follow .starter-kit/SETUP.md to set up this
+  repo. Use quick setup."
+- **By hand:** unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
+  so that its files sit directly in `.starter-kit/`, then say the same sentence.
+- **You cloned the kit itself** to start a project: skip step 1.
 
 </details>
 
@@ -94,6 +98,7 @@ It never overwrites a file you already have without asking. To decide every deta
 
 ```
 CLAUDE.md                          # the development constitution (templatized)
+install.sh                         # downloads the kit into .starter-kit/ (not copied into your repo)
 SETUP.md                           # instantiation guide + placeholder reference + init interview
 .claude/
   agents/
