@@ -15,7 +15,10 @@ of big files, waiting by polling), turn multi-call routines into one call, and m
   - a Bash command that can write a `check-passed` stamp: one that names a stamp path and has a writing
     program among its words (`touch`, `cp`, `tee`, `python3`, a shell…, also behind `timeout` or
     `find -exec`) or a redirection into it, or any write after a `cd` or assignment that names the
-    folder. `ls`, `grep` or a `gh … --body` that only names it is allowed.
+    folder. `ls`, `grep` or a `gh … --body` that only names it is allowed;
+  - a git command that skips a safeguard, wherever the flag is: a force push (`--force`, `-f`, `+ref`),
+    `--no-verify` on a commit or push (or `git commit -n`), or `git add --force`. The deny rules in
+    `.claude/settings.json` match only the start of a command. `--force-with-lease` is allowed.
 
   The Bash rules look at each simple command of the line. The splitter doesn't split inside quotes
   (`'…'`, `"…"`, `$'…'`) or comments, and keeps heredoc bodies as text. It also splits every script
