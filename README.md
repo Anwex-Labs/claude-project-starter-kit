@@ -1,6 +1,6 @@
 # Claude Project Starter Kit
 
-**Version 1.8.0** · [What's new](CHANGELOG.md)
+**Version 1.8.1** · [What's new](CHANGELOG.md)
 
 Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
 plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
