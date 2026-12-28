@@ -343,7 +343,8 @@ For `/setup-kit add <module>` in a repo that is already set up, with the kit dow
 1. From the kit, copy the module's files (its *Declined* line lists them) and the text between its markers
    into the same places in the repo's `CLAUDE.md`, agents, commands and config. The repo's own edits win.
 2. Follow the module's section above and fill its placeholders, taking the project's values from `CLAUDE.md`.
-3. Run Step 5's placeholder, comment and marker checks, show the diff, and clear the setup files away as in
+3. In `.claude/kit.json`, add the module to `modules` and its answers to `values`. Leave `version` alone.
+4. Run Step 5's placeholder, comment and marker checks, show the diff, and clear the setup files away as in
    Step 6 once the user agrees.
 
 ## Step 1.7 — Issue codes (CLAUDE.md §6)
@@ -460,7 +461,23 @@ Everything else in the constitution is universal — keep it.
    `docs/roadmap/` (only if the build is staged). Remove the `docs/product/` and `docs/roadmap/`
    links at the top of `CLAUDE.md` if those don't apply to this project.
 
+## Step 4.5 — Record what was installed
+
+Write `.claude/kit.json`. Later updates need it to tell the project's own edits from the kit's text:
+
+```json
+{"version": "<the version in the kit's README>", "modules": ["graphify"], "values": {"PROJECT_NAME": "Widget"}}
+```
+
+- `modules`: the optional modules kept, `[]` for none.
+- `values`: every placeholder filled in Step 2, with **exactly** the text put in the files. Use `""` for one whose
+  rule was removed. Leave out the release-please ones (`{{PROJECT_PATH}}`, `{{RELEASE_TYPE}}`, `{{COMPONENT}}`,
+  `{{PACKAGE_NAME}}`). These are names, paths and tools: never put a secret here.
+
 ## Step 5 — Verify
+
+- **The record is complete:** `python3 -I .starter-kit/tools/kit/record.py` says so. If the kit was copied
+  straight into the root, run `sh install.sh` first, which downloads an unfilled copy to check against.
 
 - **No placeholders left in any copied file:**
   `grep -rnsE "\{\{[A-Z_]+\}\}" CLAUDE.md .claude/ docs/ .github/ tools/ .pre-commit-config.yaml .graphifyignore release-please-config.json .release-please-manifest.json`

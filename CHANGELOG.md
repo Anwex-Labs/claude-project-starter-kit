@@ -10,6 +10,17 @@ Each new version has the four parts below, written for someone whose project alr
 - **Action needed:** what they must do, or answer, when updating.
 - **How to check:** how to see that it works.
 
+## 1.7.2
+### Added
+- Setup records the kit version, your modules and your answers in `.claude/kit.json`, so that a later version
+  can update the project.
+### Behaviour changes
+- None.
+### Action needed
+- None.
+### How to check
+- After a new setup, `.claude/kit.json` exists. Projects set up earlier don't have it.
+
 ## 1.7.1
 ### Added
 - Release notes for every version, in this file and on the GitHub release.

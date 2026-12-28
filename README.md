@@ -1,6 +1,6 @@
 # Claude Project Starter Kit
 
-**Version 1.7.1** · [What's new](CHANGELOG.md)
+**Version 1.7.2** · [What's new](CHANGELOG.md)
 
 Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
 plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
@@ -145,7 +145,7 @@ tools/
   agent/usage_report.py            # per-PR token use from the local transcripts
   agent/test_*.py                  # their tests
   agent/graphify_check.py          # (graphify) SessionStart check: ask the user to install graphify
-  kit/                             # the kit's own tooling: release notes (not copied into your repo)
+  kit/                             # the kit's own tooling: release notes, install record (not copied into your repo)
   github/board.py, board.json      # (github-tracking) list/move issues on the project board + its tests
 .claude/commands/board.md          # (github-tracking) /board → what is in progress, in review, next
 .claude/commands/design.md         # (design-ui) /design → draw missing screens on the canvas first
