@@ -80,7 +80,7 @@ The PRD interview is separate from quick setup's one round of questions.
 1. Confirm with the user that you're setting the kit up in **this** repo (print the repo root).
 2. Copy the kit's files (from `.starter-kit/`, if it was installed there) to the repo root, preserving
    structure: everything **except** what belongs to the kit itself, which is `README.md`, `SETUP.md`,
-   `install.sh`, `LICENSE`, `.gitattributes`, dated plans in `docs/plans/` (keep `_TEMPLATE.md`),
+   `install.sh`, `LICENSE`, `.gitattributes`, `docs/GUIDE.md`, dated plans in `docs/plans/` (keep `_TEMPLATE.md`),
    `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was copied
    straight into the root instead, those files are removed in Step 6.
    Claude Code asks the user to approve writes to `.claude/` and `.pre-commit-config.yaml`. Tell them so
@@ -472,7 +472,7 @@ Everything else in the constitution is universal — keep it.
 - **Agents load:** the three agents appear in Claude Code's agent list with the right
   `model`/`effort` (architect `opus`/`xhigh`; code-reviewer `inherit`/`xhigh`;
   senior-full-stack-dev `sonnet`/`xhigh`).
-- **Commands load:** `/prd`, `/architect`, `/dev`, `/review-changes` and `/orchestrate-pr` appear in the
+- **Commands load:** `/kit-help`, `/prd`, `/architect`, `/dev`, `/review-changes` and `/orchestrate-pr` appear in the
   slash-command list (they come from `.claude/commands/`, not from the agents).
 - **The guard works:** `python3 -I -m unittest discover -s tools/agent` passes, and
   `echo '{"tool_name":"Read","tool_input":{"file_path":"<a file over 48 KB>"}}' | python3 -I tools/agent/guard.py`
@@ -490,13 +490,17 @@ Land the kit as its **own small, single-purpose commit/PR** (practicing the cons
 
 Before committing, clear the setup files away: show the user the list, and once they agree delete
 `.starter-kit/`, `.claude/commands/setup-kit.md` and `.github/workflows/kit-release.yml`. If the kit was
-copied straight into the root, also delete its `SETUP.md` and `install.sh`, and its `README.md` and `LICENSE` where they
+copied straight into the root, also delete its `SETUP.md`, `install.sh` and `docs/GUIDE.md`, and its `README.md` and `LICENSE` where they
 are still the kit's own and not the project's.
+
+Finish by telling the user to restart Claude Code and run `/kit-help`, which shows what they can do and what
+to do next.
 
 ---
 
 ### The role agents (how they're used after setup)
 
+- **`/kit-help`** → shows the commands this project has, how to use them and the next step.
 - **`/prd`** → writes the PRD with the user, or updates it and brings `CLAUDE.md` in line.
 - **`/architect`** → produces a TDD-ordered plan in `docs/plans/` with an incremental PR
   breakdown. Runs on Opus at `xhigh`.
