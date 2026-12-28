@@ -198,7 +198,7 @@ class NewAnswerTest(UpdateCase):
         write(self.kit, {"added.md": "Hello {{TEAM}}\n"})
         out = self.ok("plan")
         self.assertIn("Needs an answer", out)
-        self.assertIn("TEAM", out)
+        self.assertIn("  TEAM\n      used in added.md: Hello {{TEAM}}\n", out)
         self.assertNotIn("Needs an answer", self.ok("plan", "--value", "TEAM=Blue"))
         self.ok("apply")
         self.assertEqual(self.read("added.md"), "Hello Blue\n")
@@ -322,6 +322,16 @@ class ConflictTest(UpdateCase):
         self.ok("apply")
         self.assertIn("our way and stricter", self.read("CLAUDE.md"))
 
+    def test_a_file_resolved_to_our_own_text_is_not_counted(self):
+        self.ok("plan")
+        self.staged("CLAUDE.md").write_text(self.read("CLAUDE.md"))
+        shown = self.ok("apply")
+        staged = self.git("diff", "--cached", "--name-only").split()
+        self.assertNotIn("CLAUDE.md", staged)
+        self.assertIn("Staged %d files" % len(staged), shown)
+        self.assertIn("Unchanged, because the merged text is the same as yours: CLAUDE.md", shown)
+        self.assertNotIn("Deleted", shown)
+
     def test_a_line_of_ours_that_disappears_is_listed(self):
         self.staged("CLAUDE.md").write_text("# Widget rules\n\nrule four, stricter\n")
         self.assertIn("rule four, our way", self.ok("verify"))
@@ -421,6 +431,33 @@ class CatchUpTest(UpdateCase):
         made = json.loads(self.read(".claude/kit.json"))
         self.assertEqual((made["updated_from"], made["modules"], made["values"]), ("1.0.0", [], VALUES))
 
+    def test_each_answer_shows_the_text_it_was_read_from(self):
+        self.edit("guide.md", "Built with Python", "Built with each")
+        shown = self.ok("plan")
+        self.assertIn("LANG = each\n      read from guide.md: Built with each by Widget.\n", shown)
+
+    def test_an_answer_seen_once_beside_another_must_be_confirmed(self):
+        # "Built with {{LANG}} by {{NAME}}.": where one answer ends is a guess. NAME is confirmed by other files.
+        shown = self.ok("plan")
+        self.assertIn("Ask the user to confirm", shown)
+        asked = shown.split("Ask the user to confirm")[1].split("\n\n")[0]
+        self.assertIn("LANG = Python", asked)
+        self.assertNotIn("NAME = Widget", asked)
+
+    def test_a_given_answer_needs_no_confirming(self):
+        self.assertNotIn("Ask the user to confirm", self.ok("plan", "--value", "LANG=Python"))
+
+    def test_only_the_text_around_a_long_line_is_shown(self):
+        self.edit("guide.md", "Built with Python", "Built with " + "Python and more " * 40)
+        line = next(l for l in self.ok("plan").splitlines() if "read from guide.md: " in l)
+        self.assertIn("Built with Python and more", line)
+        self.assertLess(len(line), 200)
+
+    def test_an_answer_that_was_given_has_no_source(self):
+        shown = self.ok("plan", "--value", "LANG=Go")
+        self.assertIn("  LANG = Go\n", shown)
+        self.assertNotIn("read from guide.md: Built", shown)
+
     def test_a_release_with_more_files_can_be_the_closest(self):
         extra = {"tool%d.md" % n: "line a\nline b\nline c\n" for n in range(9)}
         self.released["1.0.5"].update(extra, **{"not-kept.md": "x\ny\n"})
@@ -464,7 +501,7 @@ class CatchUpTest(UpdateCase):
         write(self.root, {"added.md": "Hello Widget\n", ".claude/commands/setup-kit.md": "setup\n"})
         write(self.kit, {".claude/commands/setup-kit.md": "setup\n"})
         self.ok("plan")
-        self.ok("apply")
+        self.assertIn("Deleted .claude/commands/setup-kit.md", self.ok("apply"))
         self.assertIn("added.md", self.git("diff", "--cached", "--name-only"))
         self.assertFalse((self.root / ".claude/commands/setup-kit.md").exists())
 

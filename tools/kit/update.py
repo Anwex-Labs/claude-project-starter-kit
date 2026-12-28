@@ -188,8 +188,10 @@ def compare(root, base, new, owned, skips, labels):
 # --- working out an unrecorded project -------------------------------------------------------------------
 
 def infer_values(root, kits):
-    """Placeholder answers read back from the project: a kit line with its blanks matched to a project line."""
-    votes = collections.defaultdict(collections.Counter)
+    """``{name: (answer, where, unsure)}`` read back from the project: a kit line with its blanks matched to a
+    project line. ``unsure``: seen in one place only, on a line with several blanks, so where one answer ends and
+    the next begins is a guess."""
+    votes, seen_in = collections.defaultdict(collections.Counter), collections.defaultdict(dict)
     for files in kits:
         for path, content in files.items():
             ours = project_file(root, path)
@@ -207,12 +209,26 @@ def infer_values(root, kits):
                     else:
                         pattern += "(?P=%s)" % piece if piece in seen else "(?P<%s>.+?)" % piece
                         seen.add(piece)
-                for candidate in project_lines - {line}:
+                for candidate in sorted(project_lines - {line}):
                     found = re.fullmatch(pattern, candidate)
                     if found and not PLACEHOLDER.search(candidate):
                         for name in seen:
                             votes[name][found.group(name)] += 1
-    return {name: counted.most_common(1)[0][0] for name, counted in sorted(votes.items())}
+                            shown = "%s: %s" % (path, around(found, name))
+                            seen_in[name, found.group(name)].setdefault((path, candidate), (shown, len(seen) > 1))
+    best = {name: counted.most_common(1)[0][0] for name, counted in sorted(votes.items())}
+    answers = {}
+    for name, value in best.items():
+        places = list(seen_in[name, value].values())
+        answers[name] = (value, places[0][0], len(places) == 1 and places[0][1])
+    return answers
+
+
+def around(found, name):
+    """The matched line, cut to the text around the answer when it is long."""
+    line, start = found.string, max(0, found.start(name) - 60)
+    end = min(len(line), found.start(name) + 60)
+    return ("…" if start else "") + line[start:end].strip() + ("…" if end < len(line) else "")
 
 
 def distance(one, other):
@@ -302,7 +318,8 @@ def plan_update(root, kit, options):
                 if any(matches(p, module["files"]) and project_file(root, p) is not None for p in latest)]
         if options.modules is not None:
             kept = [name for name in options.modules.split(",") if name]
-        values = dict(infer_values(root, list(raw.values()) + [latest]), **given)
+        read = infer_values(root, list(raw.values()) + [latest])
+        values = dict({name: value for name, (value, _, _) in read.items()}, **given)
         start, base = closest(root, {v: filled(files, about, kept, values) for v, files in raw.items()},
                               about["project_owned"])
         origin = "worked out by comparing files, since setup didn't record it"
@@ -325,9 +342,15 @@ def plan_update(root, kit, options):
     news = sections_between(changelog, start, target)
     print("Update the starter kit: %s -> %s\nInstalled version: %s\nModules: %s" % (start, target, origin, ", ".join(kept) or "none"))
     if not made:
-        print("Answers read from the project's files (correct one with --value NAME=TEXT):")
+        print("Answers read from the project's files (a guess; correct one with --value NAME=TEXT):")
         for name, value in now["values"].items():
             print("  %s = %s" % (name, value))
+            if name not in given:
+                print("      read from " + read[name][1])
+        unsure = ["%s = %s" % (name, value) for name, value in now["values"].items() if name not in given and read[name][2]]
+        if unsure:
+            print("\nAsk the user to confirm each of these, word for word (seen once, next to another answer, so the"
+                  " split is a guess):\n  " + "\n  ".join(unsure))
     print("\n## What changed in the kit")
     for version, notes in news:
         print("\n%s\n%s" % (version, notes))
@@ -415,13 +438,14 @@ def save(root, kit, plan, kind, start, target):
                          ("Removed", plan.deletes), ("Notes", plan.notes)):
         if paths:
             print("\n%s:\n  %s" % (title, "\n  ".join(sorted(paths))))
-    blanks = set()
-    for path, content in plan.writes.items():
-        ours = project_file(root, path) or b""
-        blanks |= (set(PLACEHOLDER.findall(OLD_SIDE.sub("", content.decode("utf-8", "replace"))))
-                   - set(PLACEHOLDER.findall(ours.decode("utf-8", "replace"))))
+    blanks = {}  # name: a line that uses it, from CLAUDE.md if it can be, since that is where rules are explained
+    for path, content in sorted(plan.writes.items(), key=lambda item: (item[0] != "CLAUDE.md", item[0])):
+        text, ours = OLD_SIDE.sub("", content.decode("utf-8", "replace")), project_file(root, path) or b""
+        for name in set(PLACEHOLDER.findall(text)) - set(PLACEHOLDER.findall(ours.decode("utf-8", "replace"))):
+            used = next(line for line in text.splitlines() if "{{%s}}" % name in line)
+            blanks.setdefault(name, "%s\n      used in %s: %s" % (name, path, used.strip()))
     if blanks and kind == "update":
-        print("\nNeeds an answer (plan again with --value NAME=TEXT for each):\n  " + "\n  ".join(sorted(blanks)))
+        print("\nNeeds an answer (plan again with --value NAME=TEXT for each):\n  " + "\n  ".join(blanks[name] for name in sorted(blanks)))
     if plan.conflicts:
         print("\nNeeds a decision (edit these copies, removing every conflict marker):")
         for path in plan.conflicts:
@@ -531,13 +555,20 @@ def apply(root, kit):
         git(root, "branch", "-D", branch)
         raise
     leftover = Path(root) / SETUP_COMMAND
-    if leftover.is_file() and not git(root, "ls-files", "--", SETUP_COMMAND):
+    removed = leftover.is_file() and not git(root, "ls-files", "--", SETUP_COMMAND)
+    if removed:
         leftover.unlink()  # the install script's copy; a project that is set up doesn't need it
     if state["kind"] == "update":
         message = "chore: update starter kit %s to %s" % (state["start"], state["target"])
     else:
         message = "chore: undo starter kit update %s to %s" % (state["start"], state["target"])
-    print("Staged %d files on branch %s; the tools' tests passed." % (len(writes) + len(deletes), branch))
+    staged = set(git(root, "diff", "--cached", "--name-only", "--no-renames", "-z").decode("utf-8").split("\0")) - {""}
+    print("Staged %d files on branch %s; the tools' tests passed." % (len(staged), branch))
+    same = sorted(set(writes) - staged)
+    if same:
+        print("Unchanged, because the merged text is the same as yours: " + ", ".join(same))
+    if removed:
+        print("Deleted %s: the install script's uncommitted copy, not needed after setup." % SETUP_COMMAND)
     report(state["notes"], lost)
     print("\nNext: commit exactly what is staged, as one commit: %s" % message)
 
