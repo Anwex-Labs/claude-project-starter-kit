@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RECORD = ".claude/kit.json"
 PLACEHOLDER = re.compile(r"\{\{([A-Z_]+)\}\}")
 MODULE_NAME = re.compile(r"(?:<!--|#) MODULE ([a-z-]+)(?:: BEGIN| \()")
-SKIPPED_DIRS = {".git", "__pycache__", "graphify-out", "node_modules", ".starter-kit"}
+SKIPPED_DIRS = {".git", "__pycache__", "graphify-out", "node_modules", ".starter-kit", ".update"}
 
 _MARKER = r"(?:<!-- MODULE {name}: {end} -->|# MODULE {name}: {end}\b)"
 _WHOLE_LINE = r"(?:(?<=\n)|\A)[ \t]*{0}[ \t]*(?:\n|\Z)"

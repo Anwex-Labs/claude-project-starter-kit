@@ -145,7 +145,7 @@ tools/
   agent/usage_report.py            # per-PR token use from the local transcripts
   agent/test_*.py                  # their tests
   agent/graphify_check.py          # (graphify) SessionStart check: ask the user to install graphify
-  kit/                             # the kit's own tooling: release notes, install record (not copied into your repo)
+  kit/                             # the kit's own tooling: release notes, install record, updater (not copied into your repo)
   github/board.py, board.json      # (github-tracking) list/move issues on the project board + its tests
 .claude/commands/board.md          # (github-tracking) /board → what is in progress, in review, next
 .claude/commands/design.md         # (design-ui) /design → draw missing screens on the canvas first
