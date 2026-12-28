@@ -1,6 +1,6 @@
 # Claude Project Starter Kit
 
-**Version 1.7.0** · [What's new](#whats-new)
+**Version 1.7.1** · [What's new](CHANGELOG.md)
 
 Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
 plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
@@ -104,7 +104,8 @@ modules, customising, and fixes for common problems.
     tree so the pre-push hook doesn't run it again;
   - `usage_report.py`: per-PR token use from the local Claude Code transcripts.
 - **Optional modules** (SETUP.md Step 1.6), each marked `MODULE <name>: BEGIN/END` so a declined one
-  comes out cleanly: `github-tracking`, `versioning`, `graphify`, `design-ui` (above).
+  comes out cleanly: `github-tracking`, `versioning`, `graphify`, `design-ui`
+  ([what each adds](docs/GUIDE.md#optional-modules)).
 - **`/orchestrate-pr`**: runs one PR end to end. It builds in phases with fresh developers at the PR's
   tier, reviews the result (a fresh premium reviewer for T3), verifies, hands the commits, push and PR
   to a fresh ship agent, reports the PR's usage, and ends the session.
@@ -114,6 +115,7 @@ modules, customising, and fixes for common problems.
 ```
 CLAUDE.md                          # the development constitution (templatized)
 install.sh                         # downloads the kit into .starter-kit/ (not copied into your repo)
+CHANGELOG.md                       # release notes, one section per version (not copied into your repo)
 SETUP.md                           # instantiation guide + placeholder reference + init interview
 .claude/
   agents/
@@ -143,6 +145,7 @@ tools/
   agent/usage_report.py            # per-PR token use from the local transcripts
   agent/test_*.py                  # their tests
   agent/graphify_check.py          # (graphify) SessionStart check: ask the user to install graphify
+  kit/                             # the kit's own tooling: release notes (not copied into your repo)
   github/board.py, board.json      # (github-tracking) list/move issues on the project board + its tests
 .claude/commands/board.md          # (github-tracking) /board → what is in progress, in review, next
 .claude/commands/design.md         # (design-ui) /design → draw missing screens on the canvas first
@@ -152,6 +155,7 @@ docs/design/README.md              # (design-ui) index of the design canvas; sys
   ISSUE_TEMPLATE/                  # (github-tracking) task, bug and decision forms
   workflows/release-please.yml     # (versioning) one release PR per project
   workflows/kit-release.yml        # releases the kit itself (not copied into your repo)
+  workflows/kit-check.yml          # tests and release-notes check on the kit's PRs (not copied into your repo)
 release-please-config.json         # (versioning) the projects and their release types
 .release-please-manifest.json      # (versioning) each project's current version
 .graphifyignore                    # (graphify) generated code kept out of the graph
@@ -222,44 +226,13 @@ Version 1.2.0 came from measuring the next two slices of the same project with `
 - **Provenance.** This kit generalizes a working setup; nothing in it is tied to the origin
   project once the placeholders are filled.
 
-## What's new
-
-Version 1.7.0 adds **`/kit-help`**: the commands this project has, how to use them, and the next step. The
-[full guide](docs/GUIDE.md) covers each one in detail.
-
-Version 1.6.0 adds **`/prd`**, which writes the product requirements with you, or converts a document you
-have. Setup starts with it and takes its answers from it. When the PRD changes later, `/prd` shows which
-rules no longer match and updates the ones you approve. `/setup-kit add <module>` adds a module you left out.
-
-Version 1.5.0 adds a **quick setup** (one round of questions) and **`/setup-kit`** to start it. The guard now
-refuses force pushes, `--no-verify` and `git add --force` wherever the flag is, the setup checks cover
-every template file, and each new version of the kit is released automatically (see *Releasing the kit*).
-
-Version 1.4.0 added **issue codes**. Every issue, step and branch is named
-`<PREFIX>-<slice letter><step>` (`ABC-A2`, with `ABC-M` for maintenance), and a bare issue number is never
-written. `docs/slices.md` says what each letter means, and SETUP.md Step 1.7 renames an existing repo's
-issues after the owner approves the table.
-
-Version 1.3.0 added four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
-- **github-tracking** — issues on a GitHub Project board as the single place for task state; agents
-  file one issue per PR, move it Todo → In progress → In review, and file follow-ups as issues
-  (`tools/github/board.py`, `/board`, issue forms);
-- **versioning** — release-please per project (one or several in a repo), Conventional Commits, one
-  merge method and never merge commits, and how to retarget stacked PRs;
-- **graphify** — a code knowledge graph agents query before reading files, which the user installs;
-  a session-start check asks them to when it's missing;
-- **design-ui** — for any UI: the design system and a tested theme first, then every screen drawn on a
-  Claude design canvas and approved before it's planned or built (`/design`, `docs/design/`).
-
-Version 1.2.0 added the one-call test runner, the per-PR usage report, phased builds, a Sonnet-tier
-orchestrator and the digest split; 1.1.0 the usage budget, per-PR model tiers, `/orchestrate-pr`, the
-learnings digest and the usage guard. See *Usage budget and model tiers* above.
-
 ## Releasing the kit
 
-Raise the version at the top of this README in your PR (minor for a feature, patch for a fix). When it
-merges into `main`, `.github/workflows/kit-release.yml` tags `vX.Y.Z` and publishes the release, with notes
-from the merged PRs. A merge that leaves the version alone releases nothing.
+In your PR, raise the version at the top of this README (minor for a feature, patch for a fix) and add that
+version to [CHANGELOG.md](CHANGELOG.md) with all four parts: *Added*, *Behaviour changes*, *Action needed*
+and *How to check* ("None" is fine). `kit-check.yml` fails a PR that changes what projects receive without
+them. When it merges into `main`, `kit-release.yml` tags `vX.Y.Z` and publishes those notes. A merge that
+leaves the version alone releases nothing.
 
 ## License
 

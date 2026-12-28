@@ -1,0 +1,16 @@
+{
+  "kit_only": [
+    "README.md",
+    "SETUP.md",
+    "CHANGELOG.md",
+    "install.sh",
+    "LICENSE",
+    ".gitattributes",
+    "docs/GUIDE.md",
+    "docs/plans/[0-9]*",
+    "tools/kit/*",
+    ".claude/commands/setup-kit.md",
+    ".github/workflows/kit-release.yml",
+    ".github/workflows/kit-check.yml"
+  ]
+}
