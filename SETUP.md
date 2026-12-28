@@ -22,6 +22,31 @@ constitution and served by the three role agents.
 
 ---
 
+## Quick setup or full setup
+
+If the user said "quick" (or "use good defaults"), use quick setup. If they didn't say, ask once: **Quick
+(recommended)** or **Full**. Full setup is this guide as written. Quick setup is the same steps with the
+questions cut to one round:
+
+1. **Inventory the repo first** and infer all you can: name, stack, layout, layer names, test and lint
+   commands, existing docs, GitHub owner and repo.
+2. **Ask one `AskUserQuestion` round, at most four questions:**
+   - what the project is, in a sentence (skip it if the README says);
+   - "I found `<stack, layout, test command>`. Correct?" For an empty repo, ask for the stack instead;
+   - which optional modules to keep (Step 1.6), recommending **none** unless its condition clearly holds;
+   - any rule that must never be broken (§3.8) and any high-risk area. The default is no domain rule,
+     and the high-risk list in Step 1.
+3. **Use the recommended default for everything else:** the existing layout and names, or the layered
+   modular monolith for an empty repo; coverage floor 90; a code prefix made from the project's name; the
+   default model policy; the git user as reviewer.
+4. **List every default you applied** in a short table with the final diff, so the user can change any.
+
+Quick setup skips questions, never consent. Still ask before merging into or replacing an existing file,
+renaming issues, changing GitHub settings, or committing. A kept module's own required questions are
+asked too.
+
+---
+
 ## Step 0 — Confirm scope, then copy the files in
 
 1. Confirm with the user that you're setting the kit up in **this** repo (print the repo root).

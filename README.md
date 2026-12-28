@@ -1,37 +1,48 @@
 # Claude Project Starter Kit
 
-**Version 1.5.0**: adds **`/setup-kit`**, one command that starts the setup interview. The guard now
-refuses force pushes, `--no-verify` and `git add --force` wherever the flag is, the setup checks cover
-every template file, and each new version of the kit is released automatically (see *Releasing the kit*).
+**Version 1.5.0** · [What's new](#whats-new)
 
-Version 1.4.0 added **issue codes**. Every issue, step and branch is named
-`<PREFIX>-<slice letter><step>` (`ABC-A2`, with `ABC-M` for maintenance), and a bare issue number is never
-written. `docs/slices.md` says what each letter means, and SETUP.md Step 1.7 renames an existing repo's
-issues after the owner approves the table.
+Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
+plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
 
-Version 1.3.0 added four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
-- **github-tracking** — issues on a GitHub Project board as the single place for task state; agents
-  file one issue per PR, move it Todo → In progress → In review, and file follow-ups as issues
-  (`tools/github/board.py`, `/board`, issue forms);
-- **versioning** — release-please per project (one or several in a repo), Conventional Commits, one
-  merge method and never merge commits, and how to retarget stacked PRs;
-- **graphify** — a code knowledge graph agents query before reading files, which the user installs;
-  a session-start check asks them to when it's missing;
-- **design-ui** — for any UI: the design system and a tested theme first, then every screen drawn on a
-  Claude design canvas and approved before it's planned or built (`/design`, `docs/design/`).
+## Quick start
 
-Version 1.2.0 added the one-call test runner, the per-PR usage report, phased builds, a Sonnet-tier
-orchestrator and the digest split; 1.1.0 the usage budget, per-PR model tiers, `/orchestrate-pr`, the
-learnings digest and the usage guard. See *Usage budget and model tiers* below.
+You need [Claude Code](https://code.claude.com/docs), Node (for `npx`), `git` and Python 3.9+.
 
-A portable, opinionated setup that gives **any repo** a rigorous engineering workflow that
-Claude Code (and humans) follow automatically — a **development constitution** plus three
-**role sub-agents** that enforce it.
+**1. In your repo's root, run:**
 
-It packages the workflow proven on a real project into reusable **templates with
-`{{PLACEHOLDERS}}`**. You point a Claude Code session at [`SETUP.md`](SETUP.md); it interviews
-you for your project's specifics, fills the placeholders, drops the files into your repo, and
-wires up the guardrails.
+```bash
+npx degit Anwex-Labs/claude-project-starter-kit .starter-kit
+```
+
+**2. Open Claude Code there and paste:**
+
+```
+Follow .starter-kit/SETUP.md to set up this repo. Use quick setup.
+```
+
+Claude reads your repo, asks one short round of questions, and shows you the changes before committing.
+It never overwrites a file you already have without asking. To decide every detail yourself, leave out
+"Use quick setup."
+
+**3. Restart Claude Code, then build something:**
+
+| Type | What happens |
+|---|---|
+| `/architect add password reset` | Writes a step-by-step plan in `docs/plans/` |
+| `/dev <the plan>` | Builds it test-first, then reviews it |
+| `/review-changes` | Reviews your current changes |
+| `/orchestrate-pr <PR id from the plan>` | Takes one PR from build to opened; you merge it |
+
+<details>
+<summary>No Node, or the kit's files are already in your repo?</summary>
+
+- **No Node:** unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
+  so that its files sit directly in `.starter-kit/`, then go on from step 2.
+- **Files already in the repo** (you cloned the kit to start a project): run `/setup-kit quick` in Claude
+  Code instead of step 2.
+
+</details>
 
 ## What it gives your repo
 
@@ -76,47 +87,6 @@ wires up the guardrails.
 - **`/orchestrate-pr`**: runs one PR end to end. It builds in phases with fresh developers at the PR's
   tier, reviews the result (a fresh premium reviewer for T3), verifies, hands the commits, push and PR
   to a fresh ship agent, reports the PR's usage, and ends the session.
-
-## Usage / setup
-
-**1. Download the kit next to your code.** From your repo's root:
-
-```bash
-npx degit Anwex-Labs/claude-project-starter-kit .starter-kit
-mkdir -p .claude/commands && cp .starter-kit/.claude/commands/setup-kit.md .claude/commands/
-```
-
-Without `npx`, unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
-into `.starter-kit/` instead. Nothing you already have is overwritten: setup copies the files over, and
-asks before merging into one that exists.
-
-**2. Start the setup.** Open Claude Code in the repo and run:
-
-> `/setup-kit`
-
-You can add what you already know: `/setup-kit a FastAPI service called Widget, use good defaults`. If
-the command isn't listed, restart Claude Code, or say:
-
-> "Set up this repo from the starter kit: follow `.starter-kit/SETUP.md` and interview me."
-
-**3. Answer the interview.** Claude Code follows [`SETUP.md`](SETUP.md) as an
-**interview** — inventorying your repo, then **asking you** (with options + a recommended
-default) how to adapt the opinionated defaults to your project's structure, stack, and
-conventions — before it fills every `{{PLACEHOLDER}}`, removes the guidance blocks, wires the
-guardrails, creates the doc dirs, and verifies. It won't silently impose the defaults, and it
-merges with (never clobbers) anything you already have.
-
-**4. Verify & commit.** It checks no placeholders remain, the agents/commands load, and
-smoke-tests `/architect`, then shows you the diff. Land it as its own small commit
-(`chore: adopt development constitution + role agents`).
-
-**5. Use it.** `/architect <task>` → plan · `/dev <plan/task>` → build under TDD, then
-auto-review · `/review-changes` → review the current diff. (If a slash command isn't available
-in your Claude Code version, invoke the agent by name — e.g. "use the architect subagent".)
-
-> **Note:** this is a guided adaptation, not a blind drop-in — expect the short interview above,
-> especially on an existing repo. See [`SETUP.md`](SETUP.md) for the full step-by-step and the
-> placeholder reference.
 
 ## Files
 
@@ -225,6 +195,32 @@ Version 1.2.0 came from measuring the next two slices of the same project with `
   existing repo; expect a short adaptation pass, not a blind copy.
 - **Provenance.** This kit generalizes a working setup; nothing in it is tied to the origin
   project once the placeholders are filled.
+
+## What's new
+
+Version 1.5.0 adds a **quick setup** (one round of questions) and **`/setup-kit`** to start it. The guard now
+refuses force pushes, `--no-verify` and `git add --force` wherever the flag is, the setup checks cover
+every template file, and each new version of the kit is released automatically (see *Releasing the kit*).
+
+Version 1.4.0 added **issue codes**. Every issue, step and branch is named
+`<PREFIX>-<slice letter><step>` (`ABC-A2`, with `ABC-M` for maintenance), and a bare issue number is never
+written. `docs/slices.md` says what each letter means, and SETUP.md Step 1.7 renames an existing repo's
+issues after the owner approves the table.
+
+Version 1.3.0 added four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
+- **github-tracking** — issues on a GitHub Project board as the single place for task state; agents
+  file one issue per PR, move it Todo → In progress → In review, and file follow-ups as issues
+  (`tools/github/board.py`, `/board`, issue forms);
+- **versioning** — release-please per project (one or several in a repo), Conventional Commits, one
+  merge method and never merge commits, and how to retarget stacked PRs;
+- **graphify** — a code knowledge graph agents query before reading files, which the user installs;
+  a session-start check asks them to when it's missing;
+- **design-ui** — for any UI: the design system and a tested theme first, then every screen drawn on a
+  Claude design canvas and approved before it's planned or built (`/design`, `docs/design/`).
+
+Version 1.2.0 added the one-call test runner, the per-PR usage report, phased builds, a Sonnet-tier
+orchestrator and the digest split; 1.1.0 the usage budget, per-PR model tiers, `/orchestrate-pr`, the
+learnings digest and the usage guard. See *Usage budget and model tiers* above.
 
 ## Releasing the kit
 
