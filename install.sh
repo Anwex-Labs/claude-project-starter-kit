@@ -1,8 +1,8 @@
 #!/bin/sh
-# Downloads the Claude Project Starter Kit into .starter-kit/ and adds the /setup-kit command:
+# Downloads the Claude Project Starter Kit into .starter-kit/ and adds the /setup-kit and /update-kit commands:
 #   curl -fsSL https://raw.githubusercontent.com/imagh/claude-project-starter-kit/main/install.sh | sh
-# It writes only .starter-kit/ and .claude/commands/setup-kit.md, and overwrites nothing. KIT_REF picks
-# another branch or tag. Everything is in main(), so a download that is cut short runs nothing.
+# It writes only .starter-kit/ and those two files in .claude/commands/, and overwrites nothing. KIT_REF
+# picks another branch or tag. Everything is in main(), so a download that is cut short runs nothing.
 set -eu
 
 fail() { echo "starter kit: $1" >&2; exit 1; }
@@ -23,9 +23,16 @@ main() {
 
   mv "$tmp/kit" .starter-kit
   mkdir -p .claude/commands
-  [ -e .claude/commands/setup-kit.md ] || cp .starter-kit/.claude/commands/setup-kit.md .claude/commands/
+  for command in setup-kit update-kit; do
+    # Tags before 1.8.0 have no update-kit.md.
+    if [ -e ".starter-kit/.claude/commands/$command.md" ] && [ ! -e ".claude/commands/$command.md" ]; then
+      cp ".starter-kit/.claude/commands/$command.md" .claude/commands/
+    fi
+  done
 
-  echo "Starter kit downloaded. Now open Claude Code here and run:  /setup-kit quick"
+  echo "Starter kit downloaded. Now open Claude Code here and run:"
+  echo "  /setup-kit quick   to set up this project"
+  echo "  /update-kit        if this project already uses the kit"
 }
 
 main

@@ -33,6 +33,7 @@ nothing else:
 | `/orchestrate-pr` | Take one planned PR from build to opened | `/orchestrate-pr <PR id>` |
 | `/review-changes` | Review the changes you have now | `/review-changes` |
 | `/board` | See or move work on the GitHub board | `/board` |
+| `/update-kit` | Get the latest kit, or undo the last update | `/update-kit undo` |
 | `/kit-help` | See this, or ask a question | `/kit-help why was my command refused?` |
 
 **Good to know**
@@ -42,6 +43,7 @@ nothing else:
 - Claude asks before committing, and never merges.
 - Some actions are refused on purpose: reading secrets, force pushes, skipping hooks, reading very large files
   whole. The message says what to do instead.
+- The kit version is in `.claude/kit.json`. Updates only happen when you run `/update-kit`.
 - Full guide: https://github.com/imagh/claude-project-starter-kit/blob/main/docs/GUIDE.md
 
 $ARGUMENTS

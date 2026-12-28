@@ -10,6 +10,18 @@ Each new version has the four parts below, written for someone whose project alr
 - **Action needed:** what they must do, or answer, when updating.
 - **How to check:** how to see that it works.
 
+## 1.8.0
+### Added
+- `/update-kit` moves a project to the latest kit. It shows a preview first, keeps your edits, and opens a PR.
+- `/update-kit undo` brings back the version from before the last update and keeps later work.
+### Behaviour changes
+- None. Updates happen only when you run the command.
+### Action needed
+- Projects set up before 1.8.0: run the install command once, restart Claude Code, then run `/update-kit`. Check
+  the answers it reads from your files, because your project has no record of them.
+### How to check
+- `.claude/kit.json` shows version 1.8.0, and `/kit-help` lists `/update-kit`.
+
 ## 1.7.2
 ### Added
 - Setup records the kit version, your modules and your answers in `.claude/kit.json`, so that a later version
