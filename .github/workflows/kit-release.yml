@@ -1,0 +1,35 @@
+# Releases the starter kit itself; SETUP.md leaves it out of target projects. On every push to main it
+# reads the version at the top of README.md and, if that version has no release yet, tags the pushed
+# commit vX.Y.Z and publishes a release with notes from the merged PRs. To release: raise the README's
+# version in the PR.
+name: kit-release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: kit-release
+
+jobs:
+  release:
+    if: github.repository == 'Anwex-Labs/claude-project-starter-kit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release the README's version if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^\*\*Version \([0-9]*\.[0-9]*\.[0-9]*\)\*\*.*/\1/p' README.md | head -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::README.md has no '**Version X.Y.Z**' line"
+            exit 1
+          fi
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --generate-notes

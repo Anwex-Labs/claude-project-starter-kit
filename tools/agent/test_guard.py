@@ -293,6 +293,36 @@ class StampRuleTest(unittest.TestCase):
             self.assertIsNone(guard.decide(bash(command), CONFIG), command)
 
 
+class GitBypassRuleTest(unittest.TestCase):
+    def refused(self, command):
+        reason = guard.decide(bash(command), CONFIG)
+        return reason is not None and "git" in reason
+
+    def test_refuses_a_force_push_wherever_the_flag_is(self):
+        for command in ("git push --force", "git push origin main --force", "git push origin main -f",
+                        "git push -uf origin x", "git push origin +main", "git -C ../wt push origin x --force",
+                        "cd x && git push origin x -f", "bash -c 'git push origin x --force'"):
+            self.assertTrue(self.refused(command), command)
+
+    def test_refuses_skipping_hooks_and_adding_ignored_files(self):
+        for command in ("git commit -m 'a change' --no-verify", "git commit -nm x", "git commit -an -m x",
+                        "git push origin x --no-verify", "git add secrets/a -f", "git add --force x"):
+            self.assertTrue(self.refused(command), command)
+
+    def test_allows_ordinary_git_commands(self):
+        for command in ("git push -u origin feat/x", "git push --force-with-lease origin x", "git push -n origin x",
+                        "git push -ofoo origin x", "git push origin --delete x", "git add -A", "git add -- -f",
+                        "git commit -am x", "git commit -mfinal", "git commit -F notes.md", "git log -n 5",
+                        "git branch -f x", "git fetch --force"):
+            self.assertIsNone(guard.decide(bash(command), CONFIG), command)
+
+    def test_allows_text_that_only_mentions_a_bypass(self):
+        for command in ('git commit -m "Refuse git push --force and --no-verify"',
+                        "git commit -m \"$(cat <<'EOF'\nRefuse\ngit push origin x --force\nEOF\n)\"",
+                        'grep -rn "git push --force" .'):
+            self.assertIsNone(guard.decide(bash(command), CONFIG), command)
+
+
 class ConfigTest(unittest.TestCase):
     def test_loads_the_shipped_config_and_it_is_well_formed(self):
         config = guard.load_config()

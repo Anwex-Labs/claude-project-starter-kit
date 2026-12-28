@@ -95,5 +95,6 @@ settings.
 
 ## Finish
 Report: the plan's path, the recommended approach in 2–3 sentences, the PR breakdown<!-- MODULE github-tracking: BEGIN --> with its issue numbers<!-- MODULE github-tracking: END -->, and any
-**open questions that need the user's decision** before implementation. Use `AskUserQuestion`
-for genuine forks rather than guessing. Do not implement application code.
+**open questions that need the user's decision** before implementation. You can't ask the user yourself:
+for each genuine fork, report the question, 2–4 options and the one you recommend, so the main session can
+ask. Never guess silently. Do not implement application code.

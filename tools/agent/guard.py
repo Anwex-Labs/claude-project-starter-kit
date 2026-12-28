@@ -15,6 +15,9 @@ context or calls for nothing. It refuses these tool calls, and tells the agent w
   `runner.py wait`, or run the command with run_in_background.
 - **Writing a check stamp by hand**: a writing command (or a redirection) aimed at a `check-passed` path.
   The pre-push hook skips the full suite for a stamped tree, so only `runner.py` may write one.
+- **A git command that skips a safeguard**: a force push (`--force`, `-f`, `+ref`), `--no-verify` on a
+  commit or push, or `git add --force`. The deny rules in `.claude/settings.json` match only the start of
+  a command; this also catches the flag after other arguments. `--force-with-lease` is allowed.
 
 The Bash rules look at each simple command of the line, found by `split_command`. It splits on `;`, `&&`,
 `||`, `|`, `&`, parentheses and newlines, but not inside quotes or comments, and keeps heredoc bodies as
@@ -109,6 +112,21 @@ SLEEP_MESSAGE = (
     "Don't wait with sleep: every check after it re-sends your whole context. For a test run, call "
     "`python3 -I tools/agent/runner.py wait <tag>` (one call that blocks up to 9 minutes; Bash timeout "
     "600000). For anything else, run it with run_in_background and carry on: you are told when it ends."
+)
+
+GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+"""git's own options, before the subcommand, that take the next word as their value."""
+GIT_BYPASSES = {
+    "push": ({"--force", "--no-verify"}, "f", "o"),
+    "commit": ({"--no-verify"}, "n", "mFCctSu"),
+    "add": ({"--force"}, "f", ""),
+}
+"""Per subcommand: the long flags refused, the short flag refused, and the short options whose value may
+be attached (`-mfinal`), after which a cluster holds no more flags."""
+
+GIT_MESSAGE = (
+    "Refused: this git command skips a safeguard (force push, --no-verify, or adding an ignored file). "
+    "Fix what the hook reports, or ask the user to run it themselves."
 )
 
 STAMP_MESSAGE = (
@@ -510,6 +528,7 @@ def decide(payload, config: dict) -> Optional[str]:
         background = tool_input.get("run_in_background") is True
         return (
             _hand_written_stamp(segments)
+            or _git_bypass(segments)
             or _direct_slow_command(segments, config)
             or (None if background else _waiting_with_sleep(segments, config))
             or _cat_of_big_file(segments, cwd, config)
@@ -551,6 +570,38 @@ def _hand_written_stamp(segments: List[Segment]) -> Optional[str]:
                 return STAMP_MESSAGE
         if mentions and (segment.command() in ("cd", "pushd", "export") or segment.command_index() is None):
             aimed = True
+    return None
+
+
+def _git_bypass(segments: List[Segment]) -> Optional[str]:
+    """A git push, commit or add with a flag from GIT_BYPASSES, or a push of a `+ref`, anywhere in its
+    arguments. A quoted message is one word, so text that only mentions a flag is allowed."""
+    for segment in segments:
+        if segment.command() != "git":
+            continue
+        words = segment.words[segment.command_index() + 1:]
+        while words and words[0].startswith("-"):
+            words = words[2 if words[0] in GIT_OPTIONS_WITH_VALUE else 1:]
+        if not words or words[0] not in GIT_BYPASSES:
+            continue
+        long_flags, short_flag, value_options = GIT_BYPASSES[words[0]]
+        options_ended = False
+        for word in words[1:]:
+            if words[0] == "push" and word.startswith("+"):
+                return GIT_MESSAGE
+            if options_ended or not word.startswith("-"):
+                continue
+            if word == "--":
+                options_ended = True
+            elif word.startswith("--"):
+                if word in long_flags:
+                    return GIT_MESSAGE
+            else:
+                for letter in word[1:]:
+                    if letter == short_flag:
+                        return GIT_MESSAGE
+                    if letter in value_options:
+                        break
     return None
 
 

@@ -1,33 +1,54 @@
 # Claude Project Starter Kit
 
-**Version 1.4.0**: adds **issue codes**. Every issue, step and branch is named
-`<PREFIX>-<slice letter><step>` (`ABC-A2`, with `ABC-M` for maintenance), and a bare issue number is never
-written. `docs/slices.md` says what each letter means, and SETUP.md Step 1.7 renames an existing repo's
-issues after the owner approves the table.
+**Version 1.5.0** · [What's new](#whats-new)
 
-Version 1.3.0 added four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
-- **github-tracking** — issues on a GitHub Project board as the single place for task state; agents
-  file one issue per PR, move it Todo → In progress → In review, and file follow-ups as issues
-  (`tools/github/board.py`, `/board`, issue forms);
-- **versioning** — release-please per project (one or several in a repo), Conventional Commits, one
-  merge method and never merge commits, and how to retarget stacked PRs;
-- **graphify** — a code knowledge graph agents query before reading files, which the user installs;
-  a session-start check asks them to when it's missing;
-- **design-ui** — for any UI: the design system and a tested theme first, then every screen drawn on a
-  Claude design canvas and approved before it's planned or built (`/design`, `docs/design/`).
+Give any repo, new or existing, a working engineering process that Claude Code follows by itself: it
+plans first, writes tests first, reviews its own work, keeps the docs current and ships small PRs.
 
-Version 1.2.0 added the one-call test runner, the per-PR usage report, phased builds, a Sonnet-tier
-orchestrator and the digest split; 1.1.0 the usage budget, per-PR model tiers, `/orchestrate-pr`, the
-learnings digest and the usage guard. See *Usage budget and model tiers* below.
+## Quick start
 
-A portable, opinionated setup that gives **any repo** a rigorous engineering workflow that
-Claude Code (and humans) follow automatically — a **development constitution** plus three
-**role sub-agents** that enforce it.
+You need [Claude Code](https://code.claude.com/docs), `git` and Python 3.9+.
 
-It packages the workflow proven on a real project into reusable **templates with
-`{{PLACEHOLDERS}}`**. You point a Claude Code session at [`SETUP.md`](SETUP.md); it interviews
-you for your project's specifics, fills the placeholders, drops the files into your repo, and
-wires up the guardrails.
+**1. In your repo's root, run:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Anwex-Labs/claude-project-starter-kit/main/install.sh | sh
+```
+
+It only adds a `.starter-kit/` folder and the `/setup-kit` command ([read the script](install.sh)).
+
+**2. Open Claude Code there and run:**
+
+```
+/setup-kit quick
+```
+
+Claude reads your repo, asks one short round of questions, and shows you the changes before committing.
+Allow about 10 minutes, most of it Claude working. Claude Code protects `.claude/` and
+`.pre-commit-config.yaml`, so it asks before writing them: approve those, or setup can't finish.
+It never overwrites a file you already have without asking. To decide every detail yourself, run
+`/setup-kit` without `quick`.
+
+**3. Restart Claude Code, then build something:**
+
+| Type | What happens |
+|---|---|
+| `/architect add password reset` | Writes a step-by-step plan in `docs/plans/` |
+| `/dev <the plan>` | Builds it test-first, then reviews it |
+| `/review-changes` | Reviews your current changes |
+| `/orchestrate-pr <PR id from the plan>` | Takes one PR from build to opened; you merge it |
+
+<details>
+<summary>Didn't work, or using Windows?</summary>
+
+- **Windows:** run step 1 in Git Bash.
+- **`/setup-kit` isn't listed:** restart Claude Code, or say "Follow .starter-kit/SETUP.md to set up this
+  repo. Use quick setup."
+- **By hand:** unzip the [latest release](https://github.com/Anwex-Labs/claude-project-starter-kit/releases/latest)
+  so that its files sit directly in `.starter-kit/`, then say the same sentence.
+- **You cloned the kit itself** to start a project: skip step 1.
+
+</details>
 
 ## What it gives your repo
 
@@ -61,7 +82,8 @@ wires up the guardrails.
   - a pre-commit config template.
 - **Agent tooling** (`tools/agent/`, tested, Python standard library only):
   - `guard.py`, a PreToolUse hook: refuses whole reads (or `cat`s) of big files, slow test commands
-    run outside the runner, waiting with `sleep`, and hand-written check stamps;
+    run outside the runner, waiting with `sleep`, hand-written check stamps, and git commands that skip
+    a safeguard;
   - `runner.py`: one call runs a test command detached, waits, and prints the counts and failing
     assertions; one call does a mutation and always restores the file; a passing full suite stamps the
     tree so the pre-push hook doesn't run it again;
@@ -72,51 +94,11 @@ wires up the guardrails.
   tier, reviews the result (a fresh premium reviewer for T3), verifies, hands the commits, push and PR
   to a fresh ship agent, reports the PR's usage, and ends the session.
 
-## Usage / setup
-
-**1. Get the kit's files into your target repo's root.** Any of:
-
-```bash
-# a) degit (no git history) — recommended
-npx degit imagh/claude-project-starter-kit .starter-kit && cp -R .starter-kit/. . && rm -rf .starter-kit
-
-# b) clone then copy the contents in
-git clone https://github.com/imagh/claude-project-starter-kit /tmp/cpsk
-cp -R /tmp/cpsk/. .        # copies CLAUDE.md, .claude/, docs/, .github/, .pre-commit-config.yaml, etc.
-
-# c) download the v1.0.0 archive from the Releases page and unzip into the repo root
-```
-
-Copy everything **except** `README.md` and `SETUP.md` into the target — those two describe the
-kit, not your project. (`SETUP.md` is worth keeping open during setup; delete it after.)
-
-**2. Instantiate it — open Claude Code in the repo and say:**
-
-> "Instantiate the starter kit — follow `SETUP.md` and interview me."
-
-**3. Answer the interview.** Claude Code reads [`SETUP.md`](SETUP.md) and runs it as an
-**interview** — inventorying your repo, then **asking you** (with options + a recommended
-default) how to adapt the opinionated defaults to your project's structure, stack, and
-conventions — before it fills every `{{PLACEHOLDER}}`, removes the guidance blocks, wires the
-guardrails, creates the doc dirs, and verifies. It won't silently impose the defaults, and it
-merges with (never clobbers) anything you already have.
-
-**4. Verify & commit.** It checks no placeholders remain, the agents/commands load, and
-smoke-tests `/architect`, then shows you the diff. Land it as its own small commit
-(`chore: adopt development constitution + role agents`).
-
-**5. Use it.** `/architect <task>` → plan · `/dev <plan/task>` → build under TDD, then
-auto-review · `/review-changes` → review the current diff. (If a slash command isn't available
-in your Claude Code version, invoke the agent by name — e.g. "use the architect subagent".)
-
-> **Note:** this is a guided adaptation, not a blind drop-in — expect the short interview above,
-> especially on an existing repo. See [`SETUP.md`](SETUP.md) for the full step-by-step and the
-> placeholder reference.
-
 ## Files
 
 ```
 CLAUDE.md                          # the development constitution (templatized)
+install.sh                         # downloads the kit into .starter-kit/ (not copied into your repo)
 SETUP.md                           # instantiation guide + placeholder reference + init interview
 .claude/
   agents/
@@ -124,6 +106,7 @@ SETUP.md                           # instantiation guide + placeholder reference
     senior-full-stack-dev.md       # implements under TDD (model: sonnet, effort: xhigh)
     code-reviewer.md               # reviews the diff + the constitution (model: inherit; opus for T3)
   commands/                        # slash commands that invoke the agents (agents alone don't make one)
+    setup-kit.md                   # /setup-kit      → starts the setup interview (removed after setup)
     architect.md                   # /architect      → forks to the architect subagent
     dev.md                         # /dev            → runs senior-full-stack-dev, then auto code-reviewer
     review-changes.md              # /review-changes → forks to the code-reviewer subagent
@@ -149,6 +132,7 @@ docs/design/README.md              # (design-ui) index of the design canvas; sys
   pull_request_template.md         # PR checklist mirroring the constitution
   ISSUE_TEMPLATE/                  # (github-tracking) task, bug and decision forms
   workflows/release-please.yml     # (versioning) one release PR per project
+  workflows/kit-release.yml        # releases the kit itself (not copied into your repo)
 release-please-config.json         # (versioning) the projects and their release types
 .release-please-manifest.json      # (versioning) each project's current version
 .graphifyignore                    # (graphify) generated code kept out of the graph
@@ -218,6 +202,38 @@ Version 1.2.0 came from measuring the next two slices of the same project with `
   existing repo; expect a short adaptation pass, not a blind copy.
 - **Provenance.** This kit generalizes a working setup; nothing in it is tied to the origin
   project once the placeholders are filled.
+
+## What's new
+
+Version 1.5.0 adds a **quick setup** (one round of questions) and **`/setup-kit`** to start it. The guard now
+refuses force pushes, `--no-verify` and `git add --force` wherever the flag is, the setup checks cover
+every template file, and each new version of the kit is released automatically (see *Releasing the kit*).
+
+Version 1.4.0 added **issue codes**. Every issue, step and branch is named
+`<PREFIX>-<slice letter><step>` (`ABC-A2`, with `ABC-M` for maintenance), and a bare issue number is never
+written. `docs/slices.md` says what each letter means, and SETUP.md Step 1.7 renames an existing repo's
+issues after the owner approves the table.
+
+Version 1.3.0 added four **optional modules**, chosen in the setup interview (SETUP.md Step 1.6):
+- **github-tracking** — issues on a GitHub Project board as the single place for task state; agents
+  file one issue per PR, move it Todo → In progress → In review, and file follow-ups as issues
+  (`tools/github/board.py`, `/board`, issue forms);
+- **versioning** — release-please per project (one or several in a repo), Conventional Commits, one
+  merge method and never merge commits, and how to retarget stacked PRs;
+- **graphify** — a code knowledge graph agents query before reading files, which the user installs;
+  a session-start check asks them to when it's missing;
+- **design-ui** — for any UI: the design system and a tested theme first, then every screen drawn on a
+  Claude design canvas and approved before it's planned or built (`/design`, `docs/design/`).
+
+Version 1.2.0 added the one-call test runner, the per-PR usage report, phased builds, a Sonnet-tier
+orchestrator and the digest split; 1.1.0 the usage budget, per-PR model tiers, `/orchestrate-pr`, the
+learnings digest and the usage guard. See *Usage budget and model tiers* above.
+
+## Releasing the kit
+
+Raise the version at the top of this README in your PR (minor for a feature, patch for a fix). When it
+merges into `main`, `.github/workflows/kit-release.yml` tags `vX.Y.Z` and publishes the release, with notes
+from the merged PRs. A merge that leaves the version alone releases nothing.
 
 ## License
 
