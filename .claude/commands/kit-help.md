@@ -42,6 +42,6 @@ nothing else:
 - Claude asks before committing, and never merges.
 - Some actions are refused on purpose: reading secrets, force pushes, skipping hooks, reading very large files
   whole. The message says what to do instead.
-- Full guide: https://github.com/Anwex-Labs/claude-project-starter-kit/blob/main/docs/GUIDE.md
+- Full guide: https://github.com/imagh/claude-project-starter-kit/blob/main/docs/GUIDE.md
 
 $ARGUMENTS
