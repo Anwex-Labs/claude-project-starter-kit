@@ -10,6 +10,23 @@ Each new version has the four parts below, written for someone whose project alr
 - **Action needed:** what they must do, or answer, when updating.
 - **How to check:** how to see that it works.
 
+How to update and revert is added to every GitHub release automatically (`tools/kit/changelog.py`).
+
+## 1.8.1
+### Added
+- `/update-kit` uses a kit you have just downloaded instead of deleting it and downloading it again.
+- For projects with no recorded version, the preview shows the text each answer was read from, and Claude asks
+  you to confirm the uncertain ones. A missing answer comes with the rule that uses it.
+- Reverting is easier to find: the `/` menu shows `/update-kit [undo]`, and every release and update PR says how.
+- After writing, the update counts only files that changed, and says when it deletes the leftover `/setup-kit`
+  command.
+### Behaviour changes
+- Plans cite requirement IDs the way your PRD writes them, not always as `R1` and `AC1.1`.
+### Action needed
+- None.
+### How to check
+- `CLAUDE.md` says to cite the PRD's IDs "as the PRD writes them".
+
 ## 1.8.0
 ### Added
 - `/update-kit` moves a project to the latest kit. It shows a preview first, keeps your edits, and opens a PR.

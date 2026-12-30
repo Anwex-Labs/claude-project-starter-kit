@@ -1,6 +1,7 @@
 """Release notes for the starter kit, kept in CHANGELOG.md.
 
-  changelog.py notes VERSION     print that version's notes (the release workflow publishes them)
+  changelog.py notes VERSION     print that version's notes, then how to update or revert (the release workflow
+                                 publishes this)
   changelog.py check BASE_REF    fail if this branch changes what projects receive without a new version
                                  and complete notes (runs on every pull request)
 """
@@ -14,6 +15,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PARTS = ("Added", "Behaviour changes", "Action needed", "How to check")
 VERSION_LINE = re.compile(r"^\*\*Version (\d+\.\d+\.\d+)\*\*", re.M)
+UPDATE_OR_REVERT = """
+### Update or revert
+- **Get this version:** run `/update-kit` in your project. Set up before 1.8.0? Run the
+  [install command](https://github.com/imagh/claude-project-starter-kit#quick-start) and restart Claude Code first.
+- **Don't like it?** Run `/update-kit undo`. It reverses the last update, keeps the work you've done since, and
+  opens a PR for you to merge. [More about going back](https://github.com/imagh/claude-project-starter-kit/blob/main/docs/GUIDE.md#go-back)."""
 HEADING = re.compile(r"^## (\d+\.\d+\.\d+)[ \t]*$", re.M)
 
 
@@ -108,6 +115,7 @@ def main(argv):
         problems = entry_problems(text, argv[1])
         if not problems:
             print(section(text, argv[1]))
+            print(UPDATE_OR_REVERT)
     for problem in problems:
         print("::error::" + problem, file=sys.stderr)
     return 1 if problems else 0
