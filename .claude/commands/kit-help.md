@@ -43,7 +43,8 @@ nothing else:
 - Claude asks before committing, and never merges.
 - Some actions are refused on purpose: reading secrets, force pushes, skipping hooks, reading very large files
   whole. The message says what to do instead.
-- The kit version is in `.claude/kit.json`. Updates only happen when you run `/update-kit`.
+- The kit version is in `.claude/kit.json`. Updates only happen when you run `/update-kit`, and
+  `/update-kit undo` reverts the last one.
 - Full guide: https://github.com/imagh/claude-project-starter-kit/blob/main/docs/GUIDE.md
 
 $ARGUMENTS

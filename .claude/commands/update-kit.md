@@ -1,5 +1,6 @@
 ---
-description: Update this project to the latest starter kit (preview first), or undo the last update
+description: Update this project to the latest starter kit (preview first), or revert the last update with "undo"
+argument-hint: "[undo]"
 ---
 
 Update **this** project's starter kit files, or with `undo`, put back the version from before the last update.
@@ -43,7 +44,7 @@ files or merge versions by hand, and never edit the project's files until step 6
 7. **Commit and open the PR.** Keep its last output for the PR, then delete `.starter-kit/`. Show the staged
    diff's summary and ask before committing. Commit exactly what is staged, as **one** commit with the
    message it printed (undo relies on that), and open a PR with: what will behave differently, what the user decided,
-   skipped files, the notes, and any lines that are gone. A person merges it.
+   skipped files, the notes, any lines that are gone, and that `/update-kit undo` reverts it after merging. A person merges it.
 8. **Finish:** tell the user to restart Claude Code after merging, so the new rules load, and that
    `/update-kit undo` brings the old version back and keeps work done since.
 

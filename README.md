@@ -75,7 +75,13 @@ In a project that already uses the kit, run:
 ```
 
 Claude shows what would change and what will behave differently, keeps your edits, asks about real conflicts,
-and opens a PR. Don't like it? `/update-kit undo` brings the old version back and keeps your later work.
+and opens a PR.
+
+**Don't like the new version?** Revert it. This brings the old version back and keeps your later work:
+
+```
+/update-kit undo
+```
 
 **Set up before 1.8.0?** You don't have the command yet: run the [install command](#quick-start) once, restart
 Claude Code, then run `/update-kit`.
