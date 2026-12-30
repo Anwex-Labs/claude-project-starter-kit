@@ -1,4 +1,6 @@
 """Tests for changelog.py: release notes come from CHANGELOG.md, and a PR that reaches projects needs them."""
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -49,6 +51,20 @@ class NotesTest(unittest.TestCase):
         text = "## 1.10.0\n- ten\n## 1.9.0\n- nine\n## 1.8.0\n- eight\n"
         found = changelog.sections_between(text, "1.8.0", "1.10.0")
         self.assertEqual([version for version, _ in found], ["1.10.0", "1.9.0"])
+
+
+class PublishedNotesTest(unittest.TestCase):
+    def test_every_release_says_how_to_update_and_revert(self):
+        for version in ("1.7.0", changelog.kit_version(REPO)):
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown), contextlib.redirect_stderr(io.StringIO()):
+                changelog.main(["notes", version])
+            self.assertTrue(shown.getvalue().startswith("### Added"), version)
+            self.assertIn("`/update-kit undo`", shown.getvalue().split("### Update or revert")[1])
+
+    def test_the_guide_section_it_links_to_exists(self):
+        self.assertIn("/docs/GUIDE.md#go-back", changelog.UPDATE_OR_REVERT)
+        self.assertIn("\n### Go back\n", (REPO / "docs/GUIDE.md").read_text(encoding="utf-8"))
 
 
 class CheckTest(unittest.TestCase):
